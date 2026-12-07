@@ -55,7 +55,7 @@ S8 (technical documentation: React Three Fiber, Three.js, MapLibre, Anthropic) i
 | data-raw/osm/osm_campus_features_2026-12-04.json | `e5c93ae56549e22a8884fdaed3df246bc627b4f952eb02f2eadbd8c0a9e5a34f` |
 | data-raw/osm/osm_roads_surroundings_2026-12-04.json | `2d0b19638f2c4a04b3baaed750b233cdac4c00e18bc15346f7dfa4a72cc8f0fd` |
 | data-raw/osm/osm_buildings_surroundings_2026-12-07.json | `662a5980bf18682b67f7d09b059d6c5e86f79fa02a657debad6cb830d93974ec` |
-| data-raw/buildings/eabd_footprints_overture_2026-11-18.csv (S13) | `8cff769bcd05f49b4f58b37d8cdf815874daa4a4700e5fa0fc3d814c0981f112` |
+| data-raw/buildings/eabd_footprints_overture_2026-11-18.csv (S13) | `8d22273fc91ded23ec044d1eac1dcc109f7a8016e256ace96cb514f2ac7230a1` |
 | data-raw/buildings/cnbh10m_local.png (S14) | `64f171132efb3467ac1c47afe3ee7abf84d8d1e119c23b5d05fef57470b77d14` |
 
 ---
