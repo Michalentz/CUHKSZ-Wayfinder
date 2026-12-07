@@ -7,6 +7,7 @@ import { surroundings } from '../../data/geography/surroundings';
 import { appNow } from '../../services/appClock';
 import { smoothstep } from '../../services/skyPalette';
 import { deckHeights, TRAFFIC_STEP_M } from '../../services/traffic';
+import { layoutPortals, portalPoint, WALL_THICK_M } from '../../services/tunnelPortals';
 import { useAppStore } from '../../state/useAppStore';
 import type { XZ } from '../../types/geography';
 import { densify, seededRandom } from '../../utils/geometry2d';
@@ -144,7 +145,11 @@ function bridgeGeometry(bridges: { points: XZ[]; width: number }[]) {
   return { top, concrete };
 }
 
-/** A concrete headwall with a dark arched mouth at each end of a tunnel, facing out of the hill. */
+/**
+ * A concrete headwall with a dark arched mouth at each end of a tunnel, facing out of the hill.
+ * Twin bores side by side share one headwall, and a bore that ends short of it gets a hood out to
+ * its own mouth, so no two portals cut through each other (layout: services/tunnelPortals.ts).
+ */
 function portalGeometry(tunnels: { points: XZ[]; width: number }[]) {
   const parts: THREE.BufferGeometry[] = [];
   const tint = (g: THREE.BufferGeometry, rgb: [number, number, number]) => {
@@ -155,22 +160,35 @@ function portalGeometry(tunnels: { points: XZ[]; width: number }[]) {
     flat.setAttribute('color', new THREE.BufferAttribute(c, 3));
     return flat;
   };
-  for (const t of tunnels) {
-    if (t.points.length < 2) continue;
-    for (const end of [0, t.points.length - 1]) {
-      const p = t.points[end];
-      const q = t.points[end === 0 ? 1 : t.points.length - 2];
-      const w = t.width + 1.5;
-      const rise = 4.5;
-      // local frame: +x into the hill, z across the road
-      const wall = new THREE.BoxGeometry(1.4, rise + w / 2 + 3, w + 7).translate(0.7, (rise + w / 2 + 3) / 2, 0);
-      const mouth = new THREE.BoxGeometry(0.3, rise, w).translate(-0.1, rise / 2, 0);
-      const arch = new THREE.CylinderGeometry(w / 2, w / 2, 0.3, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(-0.1, rise, 0);
-      const g = mergeGeometries([tint(wall, [0.8, 0.78, 0.74]), tint(mouth, [0.09, 0.1, 0.12]), tint(arch, [0.09, 0.1, 0.12])])!;
-      g.rotateY(Math.atan2(-(q[1] - p[1]), q[0] - p[0]));
-      g.translate(p[0], sceneryHeight(p[0], p[1]) - 0.4, p[1]);
-      parts.push(g);
-    }
+  const CONCRETE: [number, number, number] = [0.8, 0.78, 0.74];
+  const DARK: [number, number, number] = [0.09, 0.1, 0.12];
+  const rise = 4.5;
+  /** a box in the portal's frame: x along (into the hill), y up, z across */
+  const box = (a0: number, a1: number, y0: number, y1: number, c0: number, c1: number) =>
+    new THREE.BoxGeometry(a1 - a0, y1 - y0, c1 - c0).translate((a0 + a1) / 2, (y0 + y1) / 2, (c0 + c1) / 2);
+  for (const w of layoutPortals(tunnels)) {
+    const local: THREE.BufferGeometry[] = [];
+    // each mouth stands on the road going in; the headwall on the lowest ground along it, up to
+    // 3 m above the highest arch
+    const base = w.mouths.map((m) => sceneryHeight(m.at[0], m.at[1]) - 0.4);
+    const ends = [w.from, w.to].map((c) => sceneryHeight(...portalPoint(w, w.along, c)) - 0.4);
+    const wallBottom = Math.min(...base, ...ends);
+    const wallTop = Math.max(...w.mouths.map((m, i) => base[i] + rise + m.half)) + 3;
+    local.push(tint(box(w.along, w.along + WALL_THICK_M, wallBottom, wallTop, w.from, w.to), CONCRETE));
+    w.mouths.forEach((m, i) => {
+      const y = base[i];
+      if (m.hood) {
+        local.push(tint(box(m.along, w.along + WALL_THICK_M / 2, y, y + rise + m.half + 0.8, m.across - m.half - m.hood.left, m.across + m.half + m.hood.right), CONCRETE));
+      }
+      local.push(tint(box(m.along - 0.25, m.along + 0.05, y, y + rise, m.across - m.half, m.across + m.half), DARK));
+      const arch = new THREE.CylinderGeometry(m.half, m.half, 0.3, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(m.along - 0.1, y + rise, m.across);
+      local.push(tint(arch, DARK));
+    });
+    const g = mergeGeometries(local)!;
+    // the frame's x is `dir` and its z is (-dir.z, dir.x), as in services/tunnelPortals.ts
+    g.rotateY(Math.atan2(-w.dir[1], w.dir[0]));
+    g.translate(w.origin[0], 0, w.origin[1]);
+    parts.push(g);
   }
   const g = parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry();
   g.computeVertexNormals();

@@ -354,3 +354,14 @@ Problems found by the AI's own checks and fixed:
 How it was checked:
 - 181 unit tests, 8 of them new: the wind comes from the clock alone, blows from the north-east in the cool months and the south-east in the warm ones, changes only slowly, and comes in gusts that roll downwind at the set speed; the plants are the same every time, quick to place, numerous enough, and all on free campus ground; and positions near the campus outline count as on the campus, while points 100-200 m out (though within 250 m of a path) do not. `npm run build` passes.
 - The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless runs (software rendering), all without console errors: the sky view of the sun at 16:40 and during the time-lapse (a low orange sun at 17:12); the moon at 21:00 on 24 December; the plants and a flower bed from above by day; the campus at night; the off-campus card on a laptop and a phone (a demonstration position about 760 m from the campus, East Gate about 780 m in a straight line); and the moved stop from above and from a low angle.
+
+### Prompt 16: colliding tunnel portals
+Verbatim, with how the AI read it: [prompts/16-colliding-tunnels.md](prompts/16-colliding-tunnels.md).
+
+- **The owner asked:** "fix these colliding tunnels", with two screenshots of tunnel portals on the dual-carriageway roads round the campus.
+- **What the AI found:** each end of each tunnel had its own headwall. Where two one-way bores run side by side, the headwalls overlapped, and where OSM ends the bores a few metres apart, one stood in front of the other. Six pairs of portals collided; two more nearly touched.
+- **The fix (M6-10):** twin bores now share one headwall at the deeper mouth, with a concrete pillar of at least 1.2 m between the arches; a bore that ends short of it gets a concrete hood out to its own mouth. The layout is a pure function (`src/services/tunnelPortals.ts`), and the scene draws from it.
+
+How it was checked:
+- 187 unit tests, 6 of them new: every tunnel end has one mouth; twin bores are joined; no two portals cut through each other, and no headwall stands in front of another facing the same way; arches keep their pillar and stay within the headwall; a lone tunnel end is laid out as before. The old layout fails the last two checks (4 pairs of headwalls cut through each other, 6 pairs overlapped side to side). `npm run build` passes.
+- Headless screenshots of the twin tunnel north of the Lower Campus, from the front and from the hill behind, and of a staggered pair farther out, where the hood now carries the shorter bore out to its mouth. No console errors.
