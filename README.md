@@ -40,7 +40,7 @@ Demo links (labelled in the app): `?at=2026-12-08T08:05` sets the clock; `?loc=2
 
 ## AI tools used
 
-- **Claude Code (Claude Opus, Anthropic)** wrote the code, built the data pipeline from OpenStreetMap and SRTM, and tested the app, following the owner's prompts. Every prompt and what the AI did is in [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md), with the prompts verbatim in [docs/prompts/](docs/prompts/).
+- **Claude Code (Claude Opus, Anthropic)** wrote the code, built the data pipeline from OpenStreetMap and SRTM, and tested the app, following the owner's prompts. Every prompt and what the AI did is in [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md) (up to the submission on 6 December) and [docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md) (7 December), with the prompts verbatim in [docs/prompts/](docs/prompts/).
 - Sources and every decision about transport data: [docs/SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md).
 
 ## Feedback from real users
@@ -109,7 +109,7 @@ Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildin
 
 ## 使用的 AI 工具
 
-- **Claude Code（Anthropic 的 Claude Opus）** 按照作者的提示编写代码，从 OpenStreetMap 和 SRTM 构建数据，并测试应用。每条提示和 AI 所做的工作都记录在 [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md)，提示原文在 [docs/prompts/](docs/prompts/)。
+- **Claude Code（Anthropic 的 Claude Opus）** 按照作者的提示编写代码，从 OpenStreetMap 和 SRTM 构建数据，并测试应用。每条提示和 AI 所做的工作都记录在 [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md)（截至 12 月 6 日提交）和 [docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md)（12 月 7 日），提示原文在 [docs/prompts/](docs/prompts/)。
 - 数据来源及所有交通数据决定：[docs/SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md)。
 
 ## 真实用户反馈

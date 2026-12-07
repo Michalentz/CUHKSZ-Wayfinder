@@ -1,0 +1,125 @@
+# AI Collaboration Log after the submission: CUHK-SZ Wayfinder
+
+Work done on 7 December 2026, after the project was submitted to the 2026 AI Vibe Coding Competition on 6 December (the submitted version is commit `40d7f11`, pushed at 23:32 on 6 December). The log of the work up to the submission is [AI_COLLABORATION_LOG.md](AI_COLLABORATION_LOG.md). The same rules apply: prompts are kept **verbatim** in [docs/prompts/](prompts/), and this log records only what actually happened.
+
+**AI tool:** Claude Code (Anthropic), model Claude Opus 5.5, running in the VS Code extension on the developer's Windows laptop.
+
+---
+
+## Session 3: 2026-12-07
+
+### Prompt 15: wind, small 3D details, the sun and moon, and "my location" off the campus
+Verbatim, with how the AI read it: [prompts/15-wind-sun-moon-off-campus.md](prompts/15-wind-sun-moon-off-campus.md).
+
+- **The owner asked for:** lively wind; small 3D details; the sun and the moon drawn where they are for the time, so they move; shaders for all of them; and, when "My location" is the start and the user is off the campus, a message saying so and asking for a starting point on the campus.
+- **While the AI was checking the work, the owner added:** the Research Complex - University Sports Hall stop moved to between the Research Complex and the University Sports Hall, with a screenshot.
+
+### Wind, small details, sun and moon, off campus (done by the AI)
+
+- **Wind (D37).** An illustrative breeze worked out from the clock alone, like the buses: from the north-east in the cool months, from the south-east in the warm ones, swinging slowly over the hours, with gusts that roll across the campus. The trees lean and flutter as each gust passes, the grass and flowers bend, leaves blow off the trees near where you are looking, the sea of cloud drifts with it, and white streaks curl over the campus like wind in a cartoon. It is not weather data; the app has no weather feed and works offline.
+- **Small 3D details (D37).** 5000 grass tufts round the trees and over the open ground, 150 flower beds beside the buildings, butterflies over the flower beds by day and fireflies round the trees at night. They grow only on free ground inside the campus outlines and are the same for every visitor. They cannot be selected, searched or routed to.
+- **The sun and the moon (D37).** Both are now drawn in the sky where SunCalc puts them for the campus at the time shown, larger than life, and they move with the clock. The sun has a soft boiling disc, a corona and slowly turning rays, and turns orange as it sets. The moon shows its real phase, with seas, craters, earthshine and a halo at night. The Time and lighting panel has **Play the day**, which runs the light through a day in 90 s (the buses keep the real time), and **Look at the sun / Look at the moon**, which lift the view 80 m and turn it to the sky. A bar shows what is being shown, with **Back to the map**.
+- **Shaders.** Each part has its own GPU shader: the sun, the moon, the wind streaks (built along a curve on the GPU and drawn like a brush stroke), the tumbling leaves, the butterflies' flapping wings, the blinking fireflies, and the wind added to the tree, grass, flower and cloud shaders.
+- **"My location" off the campus (D38).** With "My location" as the start and the position more than 50 m outside the campus and more than 20 m from a mapped path, no route is planned. The Directions panel says "You are not on the campus", how far away the position is, and to choose a starting point on the campus. A button clears the start and puts the cursor in it, and another gives directions from the nearest gate. Start navigation is not offered. The same happens if "My location" is the destination. If navigation is following you and you leave the campus, the banner says so and points to the nearest gate. The position still stays on the device.
+- **Research Complex stops moved again (D39).** After the earlier move (D31) the stop faced the Sports Complex, not the University Sports Hall. Along University Drive the Research Complex is on the north side and the University Sports Hall on the south side, with a 10 m gap between the end of one and the start of the other. Both platforms now stand in that gap, facing each other, about 58 m east of where they were. The bus paths were rebuilt.
+
+Problems found by the AI's own checks and fixed:
+- **The sun did not draw.** Its shader would not link: "Types of uniform 'uUp' differ between VERTEX and FRAGMENT shaders". The name `uUp` was used for the camera's up direction in the shared vertex shader and for how far the sun had risen in the sun's fragment shader. The second was renamed. Found from the console error in a headless check of the sky view.
+- **The sky bar covered the notices on laptops and the "Buildings" button on phones, and the side panel covered part of the sky.** The side panel now steps aside in the sky view, as it does while navigating; the bar sits above the notices on wide screens and under the top bar on phones.
+
+How it was checked:
+- 181 unit tests, 8 of them new: the wind comes from the clock alone, blows from the north-east in the cool months and the south-east in the warm ones, changes only slowly, and comes in gusts that roll downwind at the set speed; the plants are the same every time, quick to place, numerous enough, and all on free campus ground; and positions near the campus outline count as on the campus, while points 100-200 m out (though within 250 m of a path) do not. `npm run build` passes.
+- The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless runs (software rendering), all without console errors: the sky view of the sun at 16:40 and during the time-lapse (a low orange sun at 17:12); the moon at 21:00 on 24 December; the plants and a flower bed from above by day; the campus at night; the off-campus card on a laptop and a phone (a demonstration position about 760 m from the campus, East Gate about 780 m in a straight line); and the moved stop from above and from a low angle.
+
+### Prompt 16: colliding tunnel portals
+Verbatim, with how the AI read it: [prompts/16-colliding-tunnels.md](prompts/16-colliding-tunnels.md).
+
+- **The owner asked:** "fix these colliding tunnels", with two screenshots of tunnel portals on the dual-carriageway roads round the campus.
+- **What the AI found:** each end of each tunnel had its own headwall. Where two one-way bores run side by side, the headwalls overlapped, and where OSM ends the bores a few metres apart, one stood in front of the other. Six pairs of portals collided; two more nearly touched.
+- **The fix (M6-10):** twin bores now share one headwall at the deeper mouth, with a concrete pillar of at least 1.2 m between the arches; a bore that ends short of it gets a concrete hood out to its own mouth. The layout is a pure function (`src/services/tunnelPortals.ts`), and the scene draws from it.
+
+How it was checked:
+- 187 unit tests, 6 of them new: every tunnel end has one mouth; twin bores are joined; no two portals cut through each other, and no headwall stands in front of another facing the same way; arches keep their pillar and stay within the headwall; a lone tunnel end is laid out as before. The old layout fails the last two checks (4 pairs of headwalls cut through each other, 6 pairs overlapped side to side). `npm run build` passes.
+- Headless screenshots of the twin tunnel north of the Lower Campus, from the front and from the hill behind, and of a staggered pair farther out, where the hood now carries the shorter bore out to its mouth. No console errors.
+
+### Prompt 17: buildings in the empty spaces
+Verbatim, with the AI's four questions, the owner's answers and how the AI read them: [prompts/17-buildings-in-the-empty-spaces.md](prompts/17-buildings-in-the-empty-spaces.md).
+
+- **The owner asked for:** buildings in the empty spaces, from information on the internet, with the terrain, heights and details "throughly accurate", and questions first.
+- **The AI asked four questions, and the owner chose:** buildings both on the campus and round it; open data plus estimates recorded as estimates; simple, muted blocks round the campus and the campus style on it; and the true ground near buildings, keeping the taller mountain elsewhere.
+
+### Buildings round the campus, campus buildings in sections, true ground (done by the AI)
+
+- **Data (D40).** All OSM buildings and building parts in the scenery box (1,246 objects). Where OSM has none, the footprints of the East Asian building dataset (EABD, CC BY 4.0), read from the Overture Maps buildings theme with DuckDB (the Overture command-line tool failed on a network error). For heights, the CNBH-10m building-height map (CC BY 4.0) was downloaded from Zenodo and checked against its published md5. The AI first fetched the wrong tile (X113Y23 ends at about 114.0° E) before finding the right one (X115Y23). Commercial maps were not used.
+- **Round the campus (D40).** 4,888 buildings as pale, flat-roofed blocks inside the clear area, fading into the haze: 632 from OSM and 4,256 from EABD. Each records where its height came from: OSM height (7), OSM floors × 3.2 m (320), CNBH-10m (3,471), the tagged towers round it (37) or an estimate by type (1,053). They are one mesh, loaded as a separate file after the first frame (694 KB, 274 KB gzipped), with no shadows and no pointer handlers, so they are never selectable, searchable or routable.
+- **On the campus (D41).** The Teaching Complex, Teaching A, the Eighth College and the block beside it are drawn as their OSM sections, with the bridges between them; the card says "up to … m" and "OpenStreetMap building parts". Their heights now differ from the catalogue's estimates; this is recorded as conflict C16. Teaching A's main section is itself named 教学楼A in OSM, which supports the earlier match by position. Also drawn in the campus style, but not selectable: 11 covered ways between the Lower Campus buildings, raised over the footpaths that run under them, and 18 small buildings that only EABD shows. Trees, plants and lamps keep clear of them.
+- **Terrain and cloud (D42).** Within 25 m of the buildings round the campus the ground is the measured SRTM ground, easing back to the taller hills by 250 m; the mountain between the campus areas keeps its height. The sea of cloud is cleared round the buildings. Credits for OSM, Overture, EABD and CNBH are in the footer, the About panel and the README.
+
+Problems found by the AI's own checks and fixed:
+- **Underground metro stations** (`location=underground`) would have been drawn as blocks of up to 20,000 m² over the roads; they are left out.
+- **A 3D-building relation** (an outline plus its parts) was read as a footprint, drawing the Eighth College twice; such relations are now read through their member ways.
+- **The covered ways** would have stood as solid 9-12 m walls across the footpaths between the teaching buildings. They are drawn open beneath (P17-2), as the one tagged with a base is.
+- **One 82 m² EABD footprint on the hill** between the campus areas flattened much of the hill: the existing test of the mountain's height failed. A lone building now stands on the drawn hill (P17-4).
+- **CNBH-10m underestimates the towers here.** Checked against the 309 OSM-tagged buildings round the campus, it gives 29.2 m on average where OSM gives 68.3 m: it rarely goes above about 35 m, and it gives low buildings beside towers the towers' height. Two fixes:
+  - **Towers.** A tower-sized footprint that CNBH shows as tall, with tagged towers round it, takes their median height (P17-3). With each tagged building's own height hidden, this cut the mean error from 44.5 m to 20.6 m.
+  - **Small campus structures** would have stood 17-30 m tall beside the Library and the teaching buildings. They are now two storeys (P17-1).
+- **The longer credits** wrapped to two lines in the footer. The footer now has a short version; the full one is in the About panel.
+
+How it was checked:
+- 200 unit tests, 13 of them new:
+  - the buildings round the campus stand off the campus and inside the frontier, each with a mapped footprint and a height with its source;
+  - 97 % or more of them stand on the measured ground;
+  - campus parts lie on their buildings, and a building with parts is as tall as its tallest part;
+  - every other building is still one block at its old height;
+  - the structures on the campus stay out of buildings and off roads, and covered ways are raised;
+  - the reading of the data files, and the merged geometry keeps roofs and walls apart.
+- The existing test that the mountain stays tall still passes. A check found no point of the relief grid drawn taller than before. `npm run build` passes; the main download grew by 12 KB gzipped (the larger relief grid).
+- The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless screenshots, all without console errors:
+  - the overview by day and at night;
+  - close-ups of the Teaching Complex, the Eighth College, Teaching A, the University Sports Hall and Diligentia College;
+  - a low view across the Lower Campus towards the towers beyond it;
+  - the phone overview.
+
+### Prompt 18: white spots on the map
+Verbatim, with how the AI read it: [prompts/18-white-spots-water-parks-trees.md](prompts/18-white-spots-water-parks-trees.md).
+
+- **The owner asked:** "for any white spots on the map. If they are buildings pls add them in, if not assume it is a park and add tress and nature. However if it is a body of water, then make it a body of water", with a screenshot of the overview showing the sea of cloud round the campus. While the work was under way: "Once you are done. Update the ai log and readme. dont include any incomplete stuff. This should be the final thing that we edit".
+- **The AI asked no questions.** The prompt says what to do in each case, so the AI checked each case against open data before drawing anything.
+
+### Water, park and trees round the campus (done by the AI)
+
+- **Data (D43).** The open land-cover map ESA WorldCover 2021 (10 m, CC BY 4.0) was read for the scenery box straight from ESA's public bucket. Only the window was downloaded, about 38 KB. Of the land the cloud mask covered inside the frontier, WorldCover shows 82 % as trees, 8.6 % as water, 4 % as grass or farmland, 2.8 % as built-up and 2.1 % as bare.
+- **Buildings: none to add.** Every mapped footprint round the campus was already drawn (Prompt 17). The AI checked Overture's buildings theme for any other open source in the box: it holds only OpenStreetMap (1,186) and EABD (8,251) footprints there. No building was invented.
+- **Water.** The lakes and rivers that OSM maps were already drawn under the cloud, and now show. WorldCover adds three ponds that OSM does not map (4,728 m² in all), drawn as water.
+- **Park and nature.** Open land with no mapped building within 40 m is drawn as park ground, or as woods where WorldCover shows trees there. 11,357 low-poly tree clumps stand round the campus: 10,872 where WorldCover shows tree cover, including the hills, and 485 on the park land. They are clear of roads, paths, water, buildings and the campus, and stand on the ground as drawn. Which ground has trees follows the data; each tree's exact place is illustrative. They are one file loaded after the first frame (139 KB, 58 KB gzipped), with no shadows and no pointer handlers, so they are never selectable, searchable or routable. Phones draw 40 % of them.
+- **Cloud.** The cloud now lies only towards the edge of the map, as asked in Prompt 13, still parted by the roads. Credits for ESA WorldCover are in the footer, the About panel and the README.
+
+Problems found by the AI's own checks and fixed:
+- **Trees too close to roads.** The first placement used a 5 m grid, so 5 trees stood 2.4-4 m from a road edge, and one stood 8 m from the campus outline. Each tree is now checked exactly against the roads, paths, water, buildings and campus outlines. That check removed 159 trees.
+- **A broken fetch script from Prompt 17.** The AI's Prompt 17 change to `tools/fetch_eabd_footprints.py` put a line break inside a string, so the script no longer ran. It was fixed, and every script in `tools/` was checked to parse.
+- **The first version of the new road test** measured every sampled tree against every road and timed out. It now measures only the roads near each tree.
+
+How it was checked:
+- 207 unit tests, 7 of them new:
+  - the cloud is gone inside the frontier;
+  - the park class is drawn and coloured;
+  - the ponds lie off the campus and apart from the OSM water;
+  - the trees are mostly where WorldCover shows trees, and credit their sources;
+  - a sample of every 7th tree lies off the campus, inside the frontier, and clear of roads, rivers, water and buildings;
+  - the ground the trees stand on matches the drawn ground and never lies above it.
+- `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless screenshots, all without console errors:
+  - the overview by day;
+  - a wider view with the panel closed;
+  - the same view at night;
+  - a low view of the hill behind the Research Complex, where the trees stand on the slope.
+
+### Prompt 18 follow-up: fewer trees, fewer still on the hills
+Verbatim, with how the AI read it: the "Follow-up" section of [prompts/18-white-spots-water-parks-trees.md](prompts/18-white-spots-water-parks-trees.md).
+
+- **The owner's feedback:** "For the last prompt. Please make it so there are less trees, this is currently too much. I also want you to lessen it more on the mountain terrains".
+- **What the AI found:** two-thirds of the 11,357 trees (7,658) stood on the hills, 20 m or more above the campus base. Every tree-covered cell had a tree.
+- **The change (P18-3):** a tree now stands in about half the tree-covered cells on low ground. On the hills that falls to 30 % of it, by the measured ground height. Park land goes from 30 % to 20 %. There are 3,671 trees in all: 1,794 on the hills instead of 7,658, and 1,877 on low ground instead of 3,699. The trees file shrank from 139 KB to 45 KB (20 KB gzipped). Phones now draw 60 % of the shorter list, which is still fewer trees than they drew before.
+
+How it was checked:
+- 208 unit tests. The new one checks that the share of tree-covered ground with a tree on the hills is less than half of the share on low ground; the build measures 15 % on the hills and 46 % on low ground.
+- `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Headless screenshots of the overview and of the hill behind the Research Complex show scattered trees on the hills.

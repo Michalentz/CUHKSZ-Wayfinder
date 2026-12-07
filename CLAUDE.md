@@ -25,7 +25,7 @@ React 19, TypeScript, Vite 8, Tailwind 4, three 0.187, @react-three/fiber 9, dre
 - **Holidays and make-up working days** come from `src/data/transport/serviceCalendar.ts`.
 - **Any AI assistant is offline and deterministic by default.** Any API key stays server-side, never in the client bundle or in git.
 - **Privacy.** Never put the owner's name, email or other personal details in docs, code or external requests. `research/snapshots/` holds university material and owner photos. It is git-ignored: never commit or redistribute it. Never commit `.env*` files or other secrets.
-- **Honest records.** `docs/AI_COLLABORATION_LOG.md` and `docs/prompts/NN-*.md` quote the owner's real prompts verbatim, and the log describes what the AI actually did. Never fabricate prompts, feedback or results. When the AI makes a choice that no source supports, list it as an AI choice (see SOURCE_AUDIT §7.2).
+- **Honest records.** `docs/AI_COLLABORATION_LOG.md` (up to the 6 December submission), `docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md` (7 December on) and `docs/prompts/NN-*.md` quote the owner's real prompts verbatim, and the logs describe what the AI actually did. Never fabricate prompts, feedback or results. When the AI makes a choice that no source supports, list it as an AI choice (see SOURCE_AUDIT §7.2).
 
 ## Git
 
