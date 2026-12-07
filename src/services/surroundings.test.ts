@@ -95,7 +95,7 @@ describe('surroundings (D28)', () => {
   it('colour the ground by OSM land cover', () => {
     const cover = createCoverSampler(surroundings.cover);
     const lib = geography.campusAreas.find((a) => a.id === 'lower')!.polygon[0];
-    expect(cover.classAt(lib[0], lib[1])).toMatch(/[c.ugfw]/);
+    expect(cover.classAt(lib[0], lib[1])).toMatch(/[c.ugfpw]/);
     const rgb = cover.colourAt(-2500, 2500);
     for (const v of rgb) expect(v).toBeGreaterThan(0);
     expect(surroundings.cover.rows_.length).toBe(surroundings.cover.rows);

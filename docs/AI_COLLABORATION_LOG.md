@@ -403,3 +403,36 @@ How it was checked:
   - close-ups of the Teaching Complex, the Eighth College, Teaching A, the University Sports Hall and Diligentia College;
   - a low view across the Lower Campus towards the towers beyond it;
   - the phone overview.
+
+### Prompt 18: white spots on the map
+Verbatim, with how the AI read it: [prompts/18-white-spots-water-parks-trees.md](prompts/18-white-spots-water-parks-trees.md).
+
+- **The owner asked:** "for any white spots on the map. If they are buildings pls add them in, if not assume it is a park and add tress and nature. However if it is a body of water, then make it a body of water", with a screenshot of the overview showing the sea of cloud round the campus. While the work was under way: "Once you are done. Update the ai log and readme. dont include any incomplete stuff. This should be the final thing that we edit".
+- **The AI asked no questions.** The prompt says what to do in each case, so the AI checked each case against open data before drawing anything.
+
+### Water, park and trees round the campus (done by the AI)
+
+- **Data (D43).** The open land-cover map ESA WorldCover 2021 (10 m, CC BY 4.0) was read for the scenery box straight from ESA's public bucket. Only the window was downloaded, about 38 KB. Of the land the cloud mask covered inside the frontier, WorldCover shows 82 % as trees, 8.6 % as water, 4 % as grass or farmland, 2.8 % as built-up and 2.1 % as bare.
+- **Buildings: none to add.** Every mapped footprint round the campus was already drawn (Prompt 17). The AI checked Overture's buildings theme for any other open source in the box: it holds only OpenStreetMap (1,186) and EABD (8,251) footprints there. No building was invented.
+- **Water.** The lakes and rivers that OSM maps were already drawn under the cloud, and now show. WorldCover adds three ponds that OSM does not map (4,728 m² in all), drawn as water.
+- **Park and nature.** Open land with no mapped building within 40 m is drawn as park ground, or as woods where WorldCover shows trees there. 11,357 low-poly tree clumps stand round the campus: 10,872 where WorldCover shows tree cover, including the hills, and 485 on the park land. They are clear of roads, paths, water, buildings and the campus, and stand on the ground as drawn. Which ground has trees follows the data; each tree's exact place is illustrative. They are one file loaded after the first frame (139 KB, 58 KB gzipped), with no shadows and no pointer handlers, so they are never selectable, searchable or routable. Phones draw 40 % of them.
+- **Cloud.** The cloud now lies only towards the edge of the map, as asked in Prompt 13, still parted by the roads. Credits for ESA WorldCover are in the footer, the About panel and the README.
+
+Problems found by the AI's own checks and fixed:
+- **Trees too close to roads.** The first placement used a 5 m grid, so 5 trees stood 2.4-4 m from a road edge, and one stood 8 m from the campus outline. Each tree is now checked exactly against the roads, paths, water, buildings and campus outlines. That check removed 159 trees.
+- **A broken fetch script from Prompt 17.** The AI's Prompt 17 change to `tools/fetch_eabd_footprints.py` put a line break inside a string, so the script no longer ran. It was fixed, and every script in `tools/` was checked to parse.
+- **The first version of the new road test** measured every sampled tree against every road and timed out. It now measures only the roads near each tree.
+
+How it was checked:
+- 207 unit tests, 7 of them new:
+  - the cloud is gone inside the frontier;
+  - the park class is drawn and coloured;
+  - the ponds lie off the campus and apart from the OSM water;
+  - the trees are mostly where WorldCover shows trees, and credit their sources;
+  - a sample of every 7th tree lies off the campus, inside the frontier, and clear of roads, rivers, water and buildings;
+  - the ground the trees stand on matches the drawn ground and never lies above it.
+- `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless screenshots, all without console errors:
+  - the overview by day;
+  - a wider view with the panel closed;
+  - the same view at night;
+  - a low view of the hill behind the Research Complex, where the trees stand on the slope.

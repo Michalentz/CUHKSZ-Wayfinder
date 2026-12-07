@@ -21,14 +21,26 @@ src/data/geography/offCampusBuildings.generated.json, made by tools/build_buildi
 grid now covers the whole scenery, the ground is true (not drawn taller) near those buildings as
 near the campus, and the cloud is cleared round them.
 
-Writes src/data/geography/surroundings.generated.json and src/data/geography/cloudMask.png.
+Prompt 18 (D43) replaced the sea of cloud inside the frontier: the owner asked that the white spots
+be buildings where there are buildings, water where there is water, and otherwise park with trees
+and nature. Every mapped building was already drawn; the land cover now comes also from ESA
+WorldCover 2021 (data-raw/landcover/, made by tools/fetch_landcover.py), which adds the ponds OSM
+does not map, turns built-up land use with no mapped building near it into park, and places the
+trees (src/data/geography/offCampusTrees.generated.json). The cloud stays only at the frontier.
+
+Writes src/data/geography/surroundings.generated.json, src/data/geography/cloudMask.png and
+src/data/geography/offCampusTrees.generated.json.
 """
 import json, math, pathlib, re, time
 
 import numpy as np
+from affine import Affine
 from matplotlib.path import Path
 from PIL import Image, ImageDraw
+from rasterio import features
 from scipy import ndimage, signal
+from shapely.geometry import LineString, Point, Polygon, shape
+from shapely.strtree import STRtree
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEM = json.loads((ROOT / 'data-raw/dem/srtm30m_surroundings.json').read_text(encoding='utf-8'))
@@ -491,8 +503,10 @@ relief = {
     'mask': [''.join(LEVELS[int(round(v * 35))] for v in row) for row in mask],
 }
 
-# ---------- clouds: everything outside the campus that is not road (or hill, decided by height in the app) ----------
+# ---------- clouds: only at the frontier now (Prompt 18, D43), still parted by the roads ----------
 CLOUD_PX = 768
+# no cloud inside CLOUD_FROM of the frontier radii; full cloud by CLOUD_FULL (the frontier haze is full at FOGGED)
+CLOUD_FROM, CLOUD_FULL = 0.84, 0.95
 cw, cd = X1 - x0, Z1 - z0
 cstep = max(cw, cd) / (CLOUD_PX - 1)
 ccols_, crows_ = int(cw / cstep) + 1, int(cd / cstep) + 1
@@ -501,12 +515,16 @@ clear_lines = [(r['points'], r['width']) for r in roads] + [(r['points'], r['wid
 d_road = feature_distance(x0, z0, cstep, ccols_, crows_, clear_lines, [])
 d_camp = feature_distance(x0, z0, cstep, ccols_, crows_, [], campus_polys)
 d_bld = distance_to(raster_polys(x0, z0, cstep, ccols_, crows_, off_polys), cstep)
-cloud = np.minimum(np.minimum(SMOOTH(6, 40, d_road), SMOOTH(30, 150, d_camp)), SMOOTH(10, 60, d_bld))
+gx_, gz_ = np.meshgrid(x0 + np.arange(ccols_) * cstep, z0 + np.arange(crows_) * cstep)
+edge = SMOOTH(CLOUD_FROM, CLOUD_FULL, np.hypot((gx_ - CENTRE[0]) / RADII[0], (gz_ - CENTRE[1]) / RADII[1]))
+cloud = np.minimum(edge, np.minimum(np.minimum(SMOOTH(6, 40, d_road), SMOOTH(30, 150, d_camp)), SMOOTH(10, 60, d_bld)))
 cloud = ndimage.gaussian_filter(cloud, 0.8)
 CLOUD_PNG = ROOT / 'src/data/geography/cloudMask.png'
 Image.fromarray(np.round(cloud * 255).astype(np.uint8), 'L').save(CLOUD_PNG, optimize=True)
 clouds = {
-    'note': 'cloudMask.png: 0 clear (roads, a margin round the campus and round the buildings) to 255 full cloud; row 0 is the north edge. The app also clears the hills by height.',
+    'note': ('cloudMask.png: 0 clear to 255 full cloud; row 0 is the north edge. Cloud only towards the frontier (Prompt 18, D43): none inside '
+             f'clearWithin of the frontier radii, full by {CLOUD_FULL}, parted by the roads; the app also clears the hills by height.'),
+    'clearWithin': CLOUD_FROM,
     'originX': round(x0, 2), 'originZ': round(z0, 2), 'width': round((ccols_ - 1) * cstep, 2), 'depth': round((crows_ - 1) * cstep, 2),
     'cols': ccols_, 'rows': crows_,
 }
@@ -535,16 +553,160 @@ for e in OSM['elements']:
             rivers.append({'osmId': oid, 'waterway': t['waterway'], 'name': t.get('name'), 'width': w,
                            'points': [[round(x, 1), round(z, 1)] for x, z in s]})
 
+# ---------- Prompt 18 (D43): the white spots become water, park and trees ----------
+# ESA WorldCover 2021 v200, 10 m (CC BY 4.0), cut by tools/fetch_landcover.py: one class code per cell
+WC_META = json.loads((ROOT / 'data-raw/landcover/worldcover2021_box.json').read_text(encoding='utf-8'))
+WC = np.array(Image.open(ROOT / 'data-raw/landcover/worldcover2021_box.png'))
+WC_TREES, WC_BUILT, WC_WATER, WC_WET = 10, 50, 80, (80, 90, 95)
+
+
+def worldcover_at(X, Z):
+    """WorldCover class at local points (nearest cell); 0 outside the cut."""
+    lon = ORIGIN_LON + np.asarray(X) / (KX * M_PER_DEG)
+    lat = ORIGIN_LAT - np.asarray(Z) / M_PER_DEG
+    c = np.floor((lon - WC_META['west']) / WC_META['degPerPixelX']).astype(int)
+    r = np.floor((WC_META['north'] - lat) / WC_META['degPerPixelY']).astype(int)
+    ok = (c >= 0) & (c < WC_META['cols']) & (r >= 0) & (r < WC_META['rows'])
+    return np.where(ok, WC[np.clip(r, 0, WC_META['rows'] - 1), np.clip(c, 0, WC_META['cols'] - 1)], 0)
+
+
+NF = 5.0  # a fine grid over the whole scenery, for the clearances
+nf_cols, nf_rows = int((X1 - x0) / NF) + 1, int((Z1 - z0) / NF) + 1
+FX, FZ = np.meshgrid(x0 + np.arange(nf_cols) * NF, z0 + np.arange(nf_rows) * NF)
+wc_f = worldcover_at(FX, FZ)
+fr_f = np.hypot((FX - CENTRE[0]) / RADII[0], (FZ - CENTRE[1]) / RADII[1])
+d_camp_f = feature_distance(x0, z0, NF, nf_cols, nf_rows, [], campus_polys)
+campus_bld = [b['footprint'] for b in GEO['buildings']]
+d_bld_f = distance_to(raster_polys(x0, z0, NF, nf_cols, nf_rows, off_polys + campus_bld), NF)
+d_osm_water_f = np.minimum(distance_to(raster_polys(x0, z0, NF, nf_cols, nf_rows, [w['polygon'] for w in water]), NF),
+                           feature_distance(x0, z0, NF, nf_cols, nf_rows, [(r['points'], r['width']) for r in rivers], []))
+
+
+def fine_index(X, Z):
+    c = np.clip(np.round((np.asarray(X) - x0) / NF).astype(int), 0, nf_cols - 1)
+    r = np.clip(np.round((np.asarray(Z) - z0) / NF).astype(int), 0, nf_rows - 1)
+    return r, c
+
+
+# Ponds: water that WorldCover maps more than POND_GAP_M from any OSM water, off the campus, inside the
+# frontier, of at least POND_MIN_M2 (smaller patches are mostly single cells, too uncertain to draw).
+POND_GAP_M, POND_MIN_M2 = 25.0, 900.0
+pond_cells = (wc_f == WC_WATER) & (d_osm_water_f > POND_GAP_M) & (d_camp_f > 0) & (fr_f <= FOGGED)
+pond_cells = ndimage.gaussian_filter(pond_cells.astype(float), 1.0) > 0.5  # soften the 10 m steps
+lab, n_lab = ndimage.label(pond_cells)
+ponds = []
+to_local_grid = Affine(NF, 0, x0 - NF / 2, 0, NF, z0 - NF / 2)
+for i in range(1, n_lab + 1):
+    one = lab == i
+    if one.sum() * NF * NF < POND_MIN_M2: continue
+    for geom, _ in features.shapes(one.astype(np.uint8), mask=one, transform=to_local_grid):
+        poly = shape(geom).buffer(4, join_style=1).buffer(-4, join_style=1).simplify(1.5)
+        if poly.is_empty or poly.geom_type != 'Polygon' or poly.area < POND_MIN_M2 * 0.8: continue
+        c = poly.centroid
+        ponds.append({'id': f'worldcover/{len(ponds) + 1}', 'areaM2': round(poly.area),
+                      'polygon': [[round(x, 1), round(z, 1)] for x, z in list(poly.exterior.coords)[:-1]]})
+d_water_f = np.minimum(d_osm_water_f, distance_to(raster_polys(x0, z0, NF, nf_cols, nf_rows, [p['polygon'] for p in ponds]), NF)) \
+    if ponds else d_osm_water_f
+
+# Land cover: built-up land use, or unmapped land, with no mapped building within PARK_FROM_BUILDING_M is
+# drawn as park ('p', the owner's "assume it is a park"), or as woods where WorldCover shows mostly trees.
+PARK_FROM_BUILDING_M = 40.0
+tree_frac_f = ndimage.uniform_filter((wc_f == WC_TREES).astype(float), size=int(COVER_STEP_M / NF))
+wet_frac_f = ndimage.uniform_filter(np.isin(wc_f, WC_WET).astype(float), size=int(COVER_STEP_M / NF))
+ci = fine_index(cells[:, 0], cells[:, 1])
+cell_r = np.hypot((cells[:, 0] - CENTRE[0]) / RADII[0], (cells[:, 1] - CENTRE[1]) / RADII[1])
+open_land = np.isin(cover, ['u', '.']) & (d_bld_f[ci] > PARK_FROM_BUILDING_M) & (cell_r <= FOGGED) & (wet_frac_f[ci] < 0.5)
+was = cover.copy()
+cover[open_land & (tree_frac_f[ci] >= 0.5) & (was == 'u')] = 'f'
+cover[open_land & (tree_frac_f[ci] < 0.5)] = 'p'
+cover_grid['note'] = ("Land cover from OSM, with ESA WorldCover 2021 where no mapped building stands within "
+                      f"{PARK_FROM_BUILDING_M:.0f} m (Prompt 18, D43): '.' unmapped (mostly wooded hills), 'u' built-up land use, "
+                      "'g' parks and grass, 'f' woods (OSM, or built-up land use that WorldCover shows as trees), "
+                      "'p' park (the owner's assumption for open land with no building), 'w' water, 'c' campus.")
+cover_grid['rows_'] = [''.join(cover[r * ccols:(r + 1) * ccols]) for r in range(crows)]
+cover_changes = {'u->p': int(((was == 'u') & (cover == 'p')).sum()), '.->p': int(((was == '.') & (cover == 'p')).sum()),
+                 'u->f': int(((was == 'u') & (cover == 'f')).sum())}
+
+# Trees: one clump at most per TREE_STEP_M cell, jittered. Where WorldCover shows tree cover, always;
+# on open land (grass, farmland, shrubs, bare ground, or built-up with no mapped building near) as in a
+# park, PARK_SHARE of the cells; never on water, roads, paths, buildings or the campus. Thinned towards
+# the frontier, where the haze hides them. Positions are illustrative; where they stand follows the data.
+TREE_STEP_M, PARK_SHARE = 28.0, 0.3
+CLEAR_ROAD_M, CLEAR_WATER_M, CLEAR_BUILDING_M, CLEAR_CAMPUS_M, CLEAR_PORTAL_M = 6.0, 5.0, 7.0, 10.0, 30.0
+rng = np.random.default_rng(20261207)
+tx = np.arange(x0 + TREE_STEP_M / 2, X1, TREE_STEP_M)
+tz = np.arange(z0 + TREE_STEP_M / 2, Z1, TREE_STEP_M)
+TX, TZ = [a.ravel() for a in np.meshgrid(tx, tz)]
+TX = TX + (rng.random(TX.size) - 0.5) * TREE_STEP_M * 0.8
+TZ = TZ + (rng.random(TZ.size) - 0.5) * TREE_STEP_M * 0.8
+roll, size = rng.random(TX.size), rng.random(TX.size)
+d_road_f = feature_distance(x0, z0, NF, nf_cols, nf_rows, [(r['points'], r['width']) for r in roads] +
+                            [(r['points'], r['width']) for r in GEO['roads']] + [(r['points'], r['width']) for r in trails], [])
+portals = np.array([p for t in tunnels for p in (t['points'][0], t['points'][-1])])
+ti = fine_index(TX, TZ)
+wc_t = wc_f[ti]
+tr = np.hypot((TX - CENTRE[0]) / RADII[0], (TZ - CENTRE[1]) / RADII[1])
+forest = wc_t == WC_TREES
+park = np.isin(wc_t, [20, 30, 40, 60]) | ((wc_t == WC_BUILT) & (d_bld_f[ti] > PARK_FROM_BUILDING_M))
+share = np.where(forest, 1.0, np.where(park, PARK_SHARE, 0.0)) * (1 - 0.7 * SMOOTH(0.78, FOGGED, tr))
+clear = (d_road_f[ti] > CLEAR_ROAD_M) & (d_water_f[ti] > CLEAR_WATER_M) & (d_bld_f[ti] > CLEAR_BUILDING_M) & \
+        (d_camp_f[ti] > CLEAR_CAMPUS_M) & (tr <= FOGGED)
+if len(portals):
+    clear &= np.min(np.hypot(TX[:, None] - portals[None, :, 0], TZ[:, None] - portals[None, :, 1]), axis=1) > CLEAR_PORTAL_M
+keep = clear & (roll < share)
+# the grid above is 5 m; check the kept trees exactly (at their rounded positions) against the roads,
+# paths, water, buildings and the campus
+exact_lines = (
+    [(LineString(r['points']), r['width'] / 2 + CLEAR_ROAD_M) for r in roads + GEO['roads'] + trails if len(r['points']) > 1]
+    + [(LineString(r['points']), r['width'] / 2 + CLEAR_WATER_M) for r in rivers if len(r['points']) > 1]
+    + [(Polygon(w['polygon']).exterior, CLEAR_WATER_M) for w in water + ponds]
+    + [(Polygon(b), CLEAR_BUILDING_M) for b in off_polys + campus_bld if len(b) >= 3]
+    + [(Polygon(c), CLEAR_CAMPUS_M) for c in campus_polys]
+)
+exact_tree = STRtree([g for g, _ in exact_lines])
+water_tree = STRtree([Polygon(w['polygon']) for w in water + ponds])
+exact_dropped = 0
+for i in np.flatnonzero(keep):
+    pt = Point(round(TX[i]), round(TZ[i]))
+    near = exact_tree.query(pt.buffer(60))
+    if any(exact_lines[j][0].distance(pt) < exact_lines[j][1] for j in near) or len(water_tree.query(pt, predicate='within')):
+        keep[i] = False
+        exact_dropped += 1
+order = rng.permutation(int(keep.sum()))  # shuffled, so that any first share of the list is spread evenly
+kx, kz, kf, ks = TX[keep][order], TZ[keep][order], forest[keep][order], size[keep][order]
+# code per tree: 0-9 a forest tree (size step), 10-19 a park tree; forest trees are larger on average
+code = np.where(kf, np.floor(3 + ks * 7), 10 + np.floor(ks * 10)).astype(int)
+trees_out = {
+    'meta': {
+        'generatedBy': 'tools/build_surroundings.py', 'generatedAt': time.strftime('%Y-%m-%d'),
+        'scope': 'Trees round the campus (owner, Prompt 18, D43): scenery only, never selectable, searchable or routable.',
+        'note': (f'One clump at most per {TREE_STEP_M:.0f} m cell: always where ESA WorldCover 2021 shows tree cover, in '
+                 f'{PARK_SHARE:.0%} of the cells on open land (park); none within {CLEAR_ROAD_M:.0f} m of a road or path, '
+                 f'{CLEAR_WATER_M:.0f} m of water, {CLEAR_BUILDING_M:.0f} m of a building or {CLEAR_CAMPUS_M:.0f} m of the campus. '
+                 'trees: flat [x, z, code, ...], x and z in metres, code 0-9 a forest tree and 10-19 a park tree (the last digit is its size). '
+                 'Positions are illustrative; which ground has trees follows the data.'),
+        'attribution': [WC_META['attribution'], 'Map data © OpenStreetMap contributors (ODbL 1.0)'],
+        'forest': int(kf.sum()), 'park': int((~kf).sum()),
+    },
+    'trees': [v for x, z, c in zip(kx, kz, code) for v in (int(round(x)), int(round(z)), int(c))],
+}
+TREES_OUT = ROOT / 'src/data/geography/offCampusTrees.generated.json'
+TREES_OUT.write_text(json.dumps(trees_out, separators=(',', ':')), encoding='utf-8')
+
 data = {
     'meta': {
         'generatedBy': 'tools/build_surroundings.py', 'generatedAt': time.strftime('%Y-%m-%d'),
         'scope': 'Scenery round the campus (owner, Prompt 13, D28): terrain, roads, water and land cover; the buildings round the campus are in offCampusBuildings.generated.json (Prompt 17, D40). Not selectable, searchable or routable.',
         'osmFile': OSM_FILE.name, 'osmTimestamp': OSM.get('osm3s', {}).get('timestamp_osm_base'),
-        'attribution': ['Map data © OpenStreetMap contributors (ODbL 1.0)', 'Elevation: SRTM (NASA/USGS, public domain) via OpenTopoData'],
+        'attribution': ['Map data © OpenStreetMap contributors (ODbL 1.0)', 'Elevation: SRTM (NASA/USGS, public domain) via OpenTopoData',
+                        WC_META['attribution']],
+        'worldCover': 'data-raw/landcover/worldcover2021_box.png (ESA WorldCover 2021 v200, doi:10.5281/zenodo.7254221, CC BY 4.0)',
     },
     'frontier': {'centre': [round(CENTRE[0], 1), round(CENTRE[1], 1)], 'radii': list(RADII), 'clear': CLEAR, 'fogged': FOGGED},
     'terrain': terrain, 'relief': relief, 'cover': cover_grid, 'roads': roads, 'tunnels': tunnels, 'trails': trails,
     'traffic': traffic, 'clouds': clouds, 'water': water, 'rivers': rivers,
+    # ponds that only WorldCover maps (Prompt 18, D43)
+    'ponds': ponds,
 }
 OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 by = {}
@@ -555,3 +717,6 @@ print(f"terrain {rows}x{cols} ({round(float(Hs.min()))}-{round(float(Hs.max()))}
 print('cloud mask', CLOUD_PNG.stat().st_size // 1024, 'KiB', ccols_, 'x', crows_, 'relief', rb_cols, 'x', rb_rows)
 print('lone buildings (standing on the drawn hill):', lone, 'of', len(off_polys))
 print('size', OUT.stat().st_size // 1024, 'KiB')
+print('ponds from WorldCover:', len(ponds), sum(p['areaM2'] for p in ponds), 'm2; cover cells changed:', cover_changes)
+print('trees:', trees_out['meta']['forest'], 'forest,', trees_out['meta']['park'], 'park;', TREES_OUT.stat().st_size // 1024, 'KiB;',
+      exact_dropped, 'dropped by the exact clearance check')

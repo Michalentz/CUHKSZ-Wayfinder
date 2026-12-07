@@ -1,6 +1,6 @@
 import type { SurroundingsData, XZ } from '../types/geography';
 
-export type CoverClass = '.' | 'u' | 'g' | 'f' | 'w' | 'c';
+export type CoverClass = '.' | 'u' | 'g' | 'f' | 'p' | 'w' | 'c';
 type RGB = [number, number, number];
 
 /** Semi-cartoon ground colours for the land cover round the campus (an AI choice, §7.4). */
@@ -8,6 +8,7 @@ export const COVER_RGB: Record<CoverClass, RGB> = {
   '.': [0.66, 0.82, 0.55], // unmapped: mostly wooded hills
   f: [0.55, 0.75, 0.47],
   g: [0.72, 0.87, 0.60],
+  p: [0.70, 0.86, 0.58], // park: open land with no mapped building (owner, Prompt 18, D43)
   u: [0.91, 0.89, 0.85],
   w: [0.64, 0.82, 0.91],
   c: [0.74, 0.87, 0.63],

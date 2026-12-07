@@ -22,7 +22,7 @@ The campus is spread over three areas on a hillside, linked by University Drive 
 - **Search** buildings in English or Chinese.
 - **Directions:** walking routes on mapped paths, and bus options using real published departure times.
 - **My location and turn-by-turn navigation:** follows your position, shows the next turn at the top of the screen, and tells you when you seem to be on a (simulated) bus. Your position stays on your device.
-- **Scenery:** the hills, roads and lakes round the campus, and the real buildings round it as pale blocks (mapped footprints, with mapped or estimated heights), fading into a sea of cloud, with cars passing. Campus buildings that OpenStreetMap maps in sections of different heights are drawn that way.
+- **Scenery:** the hills, roads, lakes, parks and woods round the campus, and the real buildings round it as pale blocks (mapped footprints, with mapped or estimated heights), with cars passing, fading into cloud at the edge of the map. The water, parks and trees follow an open land-cover map (ESA WorldCover); open land with no mapped building is drawn as park. Campus buildings that OpenStreetMap maps in sections of different heights are drawn that way.
 - **A living campus:** a breeze that moves the trees, grass, flowers and cloud, falling leaves, butterflies by day and fireflies at night, and the sun and moon drawn where they really are for the time shown (the moon in its real phase). The wind is illustrative, not weather data.
 - Works on laptops, iPads and phones, in English and Chinese.
 
@@ -54,7 +54,7 @@ Real feedback only.
 
 ## Improvements made
 
-Improvements from the owner's own testing on campus (full details in the collaboration log): bus stops moved to where they really are (School of Music, Research Complex, Zhang Ling Bin Building), a road that doesn't exist removed, Line 3's route corrected, the East Gate added, the hills and cloud round the campus, an option to hide route lines, the track and field ground, and turn-by-turn navigation.
+Improvements from the owner's own testing on campus (full details in the collaboration log): bus stops moved to where they really are (School of Music, Research Complex, Zhang Ling Bin Building), a road that doesn't exist removed, Line 3's route corrected, the East Gate added, the hills round the campus, an option to hide route lines, the track and field ground, turn-by-turn navigation, and the land round the campus shown as its real water, parks and trees instead of cloud.
 
 ## Run it yourself
 
@@ -65,7 +65,7 @@ npm run build    # production build in dist/ (upload dist/ to any static host)
 npm test         # unit tests
 ```
 
-Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildings round the campus where OpenStreetMap has none: EABD (Shi et al. 2023, CC BY 4.0). Building heights where OpenStreetMap has none: CNBH-10m (Wu et al. 2023, CC BY 4.0). Elevation: SRTM (NASA/USGS).
+Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildings round the campus where OpenStreetMap has none: EABD (Shi et al. 2023, CC BY 4.0). Building heights where OpenStreetMap has none: CNBH-10m (Wu et al. 2023, CC BY 4.0). Land cover round the campus: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0). Elevation: SRTM (NASA/USGS).
 
 ---
 
@@ -91,7 +91,7 @@ Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildin
 - **搜索**：可用中文或英文搜索建筑。
 - **路线规划**：沿已测绘的步道步行，以及使用真实公布发车时间的校巴方案。
 - **我的位置与逐步导航**：跟随你的位置，在屏幕顶部显示下一个转弯；当你似乎在一辆（模拟）校巴上时会提示。你的位置只留在你的设备上。
-- **周边景观**：校园周围的山、路和湖，以及周边真实建筑（浅色体块，轮廓来自测绘数据，高度为标注值或估算值），四周渐隐于云海，路上有车辆驶过。OpenStreetMap 中分段标注不同高度的校园建筑按分段绘制。
+- **周边景观**：校园周围的山、路、湖、公园和树林，以及周边真实建筑（浅色体块，轮廓来自测绘数据，高度为标注值或估算值），路上有车辆驶过，地图边缘渐隐于云中。水体、公园和树木依据开放的土地覆盖数据（ESA WorldCover）绘制；没有已测绘建筑的空地绘为公园。OpenStreetMap 中分段标注不同高度的校园建筑按分段绘制。
 - **生动的校园**：微风吹动树木、花草和云，落叶飘飞，白天有蝴蝶，夜晚有萤火虫；太阳和月亮按所示时间的真实方位绘出（月亮显示真实月相）。风是示意效果，并非天气数据。
 - 支持笔记本电脑、iPad 和手机，中英双语。
 
@@ -123,7 +123,7 @@ Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildin
 
 ## 已做的改进
 
-根据作者在校园实地测试做出的改进（详见协作日志）：把校巴站移到实际位置（音乐学院、科研楼、张灵斌楼），删除不存在的道路，修正 3 号线路线，加入东门，加入校园周边的山和云海，可隐藏线路，加入田径场，以及逐步导航。
+根据作者在校园实地测试做出的改进（详见协作日志）：把校巴站移到实际位置（音乐学院、科研楼、张灵斌楼），删除不存在的道路，修正 3 号线路线，加入东门，加入校园周边的山，可隐藏线路，加入田径场，逐步导航，以及把校园周边原先的云海换成实际的水体、公园和树木。
 
 ## 自行运行
 
@@ -134,4 +134,4 @@ npm run build    # 生产构建，输出到 dist/（把 dist/ 上传到任意静
 npm test         # 单元测试
 ```
 
-地图数据 © OpenStreetMap 贡献者、Overture Maps Foundation（ODbL）。OpenStreetMap 未收录的校园周边建筑：EABD（Shi 等，2023，CC BY 4.0）。OpenStreetMap 未标注的建筑高度：CNBH-10m（Wu 等，2023，CC BY 4.0）。高程：SRTM（NASA/USGS）。
+地图数据 © OpenStreetMap 贡献者、Overture Maps Foundation（ODbL）。OpenStreetMap 未收录的校园周边建筑：EABD（Shi 等，2023，CC BY 4.0）。OpenStreetMap 未标注的建筑高度：CNBH-10m（Wu 等，2023，CC BY 4.0）。校园周边土地覆盖：© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium（CC BY 4.0）。高程：SRTM（NASA/USGS）。

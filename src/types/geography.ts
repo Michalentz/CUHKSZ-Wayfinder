@@ -132,8 +132,20 @@ export interface SurroundingsData {
    * `roads` (>= 0) or `tunnels` (-1 - index) and 1 if it is driven along its points, 0 against them.
    */
   traffic: { parts: [number, 0 | 1][]; width: number; twoWay: boolean; class: 'major' | 'minor' }[];
-  /** where cloudMask.png lies (row 0 at originZ, the north edge) */
-  clouds: { note: string; originX: number; originZ: number; width: number; depth: number; cols: number; rows: number };
+  /**
+   * Where cloudMask.png lies (row 0 at originZ, the north edge). Since Prompt 18 (D43) the cloud lies
+   * only towards the frontier: none inside `clearWithin` of the frontier radii.
+   */
+  clouds: { note: string; clearWithin: number; originX: number; originZ: number; width: number; depth: number; cols: number; rows: number };
   water: { osmId: string; name: string | null; polygon: XZ[] }[];
   rivers: { osmId: string; waterway: string; name: string | null; width: number; points: XZ[] }[];
+  /** ponds that ESA WorldCover maps and OSM does not (Prompt 18, D43) */
+  ponds: { id: string; areaM2: number; polygon: XZ[] }[];
+}
+
+/** The trees round the campus (Prompt 18, D43), made by tools/build_surroundings.py. Scenery only. */
+export interface OffCampusTreesData {
+  meta: { generatedBy: string; generatedAt: string; scope: string; note: string; attribution: string[]; forest: number; park: number };
+  /** flat [x, z, code, ...]: metres; code 0-9 a forest tree, 10-19 a park tree, the last digit its size */
+  trees: number[];
 }

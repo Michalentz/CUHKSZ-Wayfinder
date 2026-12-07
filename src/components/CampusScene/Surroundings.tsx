@@ -18,10 +18,11 @@ import { grassTexture, waterNormalTexture } from '../Environment/textures';
 import { CloudSea } from './CloudSea';
 import { areaGeometry, ribbonGeometry, worldUv } from './Ground';
 import { offCampusColour } from './groundColour';
+import { OUTER_RES } from './outerGround';
 import { insideInner, overCampusRoad, SCENERY_ROAD_LIFT, sceneryLift } from './sceneryLift';
 
 /** metres between vertices of the surroundings ground */
-const RES = 30;
+const RES = OUTER_RES;
 const GRASS_TILE_M = 24;
 /** The surroundings ground runs this far under the campus grid, a little lower, so no gap shows. */
 const OVERLAP_M = 60;
@@ -197,9 +198,9 @@ function portalGeometry(tunnels: { points: XZ[]; width: number }[]) {
 
 /**
  * Scenery round the campus (D28): the hills from SRTM, the roads, rivers and lakes from OSM, all
- * fading into cloud at the frontier. Never selectable; no buildings are drawn outside the campus.
- * Prompt 14 (D33): bridges, tunnel portals, greenways and the hill trail, and a sea of cloud over
- * everything that is not road, campus or hill.
+ * fading into cloud at the frontier. Never selectable. Prompt 14 (D33): bridges, tunnel portals,
+ * greenways and the hill trail. Prompt 18 (D43): the ponds only ESA WorldCover maps; the cloud now
+ * lies only towards the frontier. The buildings and trees round the campus are drawn on their own.
  */
 export function Surroundings() {
   const ground = useOuterGround();
@@ -219,7 +220,8 @@ export function Surroundings() {
       greenways: draped(surroundings.trails.filter((t) => t.kind === 'greenway'), SCENERY_ROAD_LIFT + 0.03),
       trails: draped(surroundings.trails.filter((t) => t.kind === 'trail'), SCENERY_ROAD_LIFT + 0.05),
       rivers: ribbonGeometry(surroundings.rivers, 0.45, 10),
-      lakes: surroundings.water.map((w) => ({ key: w.osmId, geo: areaGeometry(w.polygon, 0.55, 30) })),
+      lakes: [...surroundings.water.map((w) => ({ key: w.osmId, polygon: w.polygon })), ...surroundings.ponds.map((p) => ({ key: p.id, polygon: p.polygon }))]
+        .map((w) => ({ key: w.key, geo: areaGeometry(w.polygon, 0.55, 30) })),
     };
   }, []);
 

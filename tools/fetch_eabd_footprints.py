@@ -34,8 +34,7 @@ rows = con.execute(f"""
 OUT.parent.mkdir(parents=True, exist_ok=True)
 with OUT.open('w', encoding='utf-8', newline='') as f:
     import csv
-    w = csv.writer(f, lineterminator='
-')  # plain line ends, so the file hashes the same in git
+    w = csv.writer(f, lineterminator='\n')  # plain line ends, so the file hashes the same in git
     w.writerow(['overture_id', 'wkt'])
     w.writerows(rows)
 print(f'{len(rows)} EABD footprints -> {OUT.relative_to(ROOT)}')

@@ -96,10 +96,10 @@ void main() {
 const WHITE = new THREE.Color('#ffffff');
 
 /**
- * A sea of cloud over the land round the campus that is neither road nor hill (owner, Prompt 14,
- * D33): the roads run through it in clear lanes, the hills stand out of it, and the campus sits in
- * a clearing. The roads and campus come from a mask made by tools/build_surroundings.py; the hills
- * are cleared here by height, so they match the drawn ground.
+ * Low cloud over the land towards the frontier, where the map ends (owner, Prompt 14, D33; since
+ * Prompt 18, D43, no longer over the land round the campus, which now shows its water, parks and
+ * trees). The roads run through it in clear lanes and the hills stand out of it. The mask comes from
+ * tools/build_surroundings.py; the hills are cleared here by height, so they match the drawn ground.
  */
 export function CloudSea() {
   const geometry = useMemo(() => {
@@ -132,7 +132,8 @@ export function CloudSea() {
         if (hill[a] > 0.99 && hill[b] > 0.99 && hill[d] > 0.99 && hill[e] > 0.99) continue;
         const x = g.originX + ((col + 0.5) / nx) * width;
         const z = g.originZ + ((r + 0.5) / nz) * depth;
-        if (frontierR(surroundings.frontier, [x, z]) > 1.08) continue;
+        const fr = frontierR(surroundings.frontier, [x, z]);
+        if (fr > 1.08 || fr < c.clearWithin - 0.03) continue;
         // the campus clearing: no cloud within 30 m of the outlines
         if (polys.some((p) => pointInPolygon(x, z, p) && distanceToPolygonEdge(x, z, p) > RES)) continue;
         index.push(a, d, b, b, d, e);
