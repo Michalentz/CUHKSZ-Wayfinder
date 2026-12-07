@@ -30,7 +30,7 @@ import { Surroundings } from './Surroundings';
 
 const isSmallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700;
 /** phones draw this share of the trees round the campus, to keep their frame rate */
-const PHONE_TREE_SHARE = 0.4;
+const PHONE_TREE_SHARE = 0.6;
 /** sharp on high-density screens, within limits; PerformanceMonitor drops to 1 if frames suffer */
 const BEST_DPR = typeof window === 'undefined' ? 1.5 : Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.5 : 2);
 

@@ -18,3 +18,15 @@ While the work was under way, the owner added (verbatim):
 - **The cloud:** it stays only towards the frontier, where the map fades out, as the owner asked in Prompt 13. Inside 84 % of the frontier radius there is none.
 
 What was done is decision D43 in `docs/SOURCE_AUDIT.md`, with the AI's choices listed as P18-1 to P18-4.
+
+## Follow-up: fewer trees
+
+After seeing the result, the owner wrote (verbatim):
+
+> For the last prompt. Please make it so there are less trees, this is currently too much. I also want you to lessen it more on the mountain terrains
+
+While that was under way, the owner added (verbatim), with the competition's call for submissions attached:
+
+> Once you are done, make sure that the read me and ai logs meet the requirements. If it doesnt, tell me what parts before proceeding
+
+**How the AI read it:** "less trees" everywhere, and fewer still on "the mountain terrains", meaning the hills, measured by the real (SRTM) ground height above the campus, not by the taller hills as drawn. Before the change, two-thirds of the trees (7,658 of 11,357) stood 20 m or more above the campus base. Now a tree stands in about half of the places WorldCover shows trees on low ground. On the hills that falls to 30 % of it, about 15 %. On park land it falls from 30 % to 20 %. There are 3,671 trees instead of 11,357. On the hills there are 1,794 instead of 7,658, 77 % fewer; on low ground 1,877 instead of 3,699, about half. Phones now draw 60 % of the trees instead of 40 %, because the list is much shorter; that is still fewer trees than phones drew before. The constants are P18-3 in `docs/SOURCE_AUDIT.md`.

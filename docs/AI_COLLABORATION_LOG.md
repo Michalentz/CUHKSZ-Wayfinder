@@ -436,3 +436,14 @@ How it was checked:
   - a wider view with the panel closed;
   - the same view at night;
   - a low view of the hill behind the Research Complex, where the trees stand on the slope.
+
+### Prompt 18 follow-up: fewer trees, fewer still on the hills
+Verbatim, with how the AI read it: the "Follow-up" section of [prompts/18-white-spots-water-parks-trees.md](prompts/18-white-spots-water-parks-trees.md).
+
+- **The owner's feedback:** "For the last prompt. Please make it so there are less trees, this is currently too much. I also want you to lessen it more on the mountain terrains".
+- **What the AI found:** two-thirds of the 11,357 trees (7,658) stood on the hills, 20 m or more above the campus base. Every tree-covered cell had a tree.
+- **The change (P18-3):** a tree now stands in about half the tree-covered cells on low ground. On the hills that falls to 30 % of it, by the measured ground height. Park land goes from 30 % to 20 %. There are 3,671 trees in all: 1,794 on the hills instead of 7,658, and 1,877 on low ground instead of 3,699. The trees file shrank from 139 KB to 45 KB (20 KB gzipped). Phones now draw 60 % of the shorter list, which is still fewer trees than they drew before.
+
+How it was checked:
+- 208 unit tests. The new one checks that the share of tree-covered ground with a tree on the hills is less than half of the share on low ground; the build measures 15 % on the hills and 46 % on low ground.
+- `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Headless screenshots of the overview and of the hill behind the Research Complex show scattered trees on the hills.

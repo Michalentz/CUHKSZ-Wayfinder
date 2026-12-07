@@ -55,13 +55,20 @@ describe('the trees round the campus (Prompt 18, D43)', () => {
   it('are many, mostly where WorldCover maps trees, and credit their sources', () => {
     expect(all.length).toBe(trees.meta.forest + trees.meta.park);
     expect(trees.meta.forest).toBeGreaterThan(trees.meta.park);
-    expect(all.length).toBeGreaterThan(3000);
-    expect(all.length).toBeLessThan(20000);
+    expect(all.length).toBeGreaterThan(1500);
+    expect(all.length).toBeLessThan(6000);
     for (const t of all) {
       expect(t.code).toBeGreaterThanOrEqual(0);
       expect(t.code).toBeLessThan(20);
     }
     expect(trees.meta.attribution.join(' ')).toContain('ESA WorldCover');
+  });
+
+  it('are fewer on the hills than on low ground (owner, Prompt 18 follow-up)', () => {
+    const { low, hill } = trees.meta.keptShare;
+    expect(low).toBeGreaterThan(0);
+    expect(low).toBeLessThan(0.6);
+    expect(hill).toBeLessThan(low / 2);
   });
 
   it('stand off the campus and inside the frontier', () => {

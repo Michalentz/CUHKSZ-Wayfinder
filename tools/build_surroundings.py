@@ -627,11 +627,15 @@ cover_grid['rows_'] = [''.join(cover[r * ccols:(r + 1) * ccols]) for r in range(
 cover_changes = {'u->p': int(((was == 'u') & (cover == 'p')).sum()), '.->p': int(((was == '.') & (cover == 'p')).sum()),
                  'u->f': int(((was == 'u') & (cover == 'f')).sum())}
 
-# Trees: one clump at most per TREE_STEP_M cell, jittered. Where WorldCover shows tree cover, always;
-# on open land (grass, farmland, shrubs, bare ground, or built-up with no mapped building near) as in a
-# park, PARK_SHARE of the cells; never on water, roads, paths, buildings or the campus. Thinned towards
-# the frontier, where the haze hides them. Positions are illustrative; where they stand follows the data.
-TREE_STEP_M, PARK_SHARE = 28.0, 0.3
+# Trees: one clump at most per TREE_STEP_M cell, jittered. Where WorldCover shows tree cover, FOREST_SHARE
+# of the cells; on open land (grass, farmland, shrubs, bare ground, or built-up with no mapped building
+# near) as in a park, PARK_SHARE of them; never on water, roads, paths, buildings or the campus. Fewer on
+# the hills (owner, Prompt 18 follow-up: "less trees ... lessen it more on the mountain terrains"): the
+# share falls to HILL_SHARE of itself from HILL_LOW_M to HILL_HIGH_M of measured ground above the campus
+# base. Thinned towards the frontier, where the haze hides them. Positions are illustrative; where they
+# stand follows the data.
+TREE_STEP_M, FOREST_SHARE, PARK_SHARE = 28.0, 0.5, 0.2
+HILL_LOW_M, HILL_HIGH_M, HILL_SHARE = 15.0, 45.0, 0.3
 CLEAR_ROAD_M, CLEAR_WATER_M, CLEAR_BUILDING_M, CLEAR_CAMPUS_M, CLEAR_PORTAL_M = 6.0, 5.0, 7.0, 10.0, 30.0
 rng = np.random.default_rng(20261207)
 tx = np.arange(x0 + TREE_STEP_M / 2, X1, TREE_STEP_M)
@@ -648,7 +652,11 @@ wc_t = wc_f[ti]
 tr = np.hypot((TX - CENTRE[0]) / RADII[0], (TZ - CENTRE[1]) / RADII[1])
 forest = wc_t == WC_TREES
 park = np.isin(wc_t, [20, 30, 40, 60]) | ((wc_t == WC_BUILT) & (d_bld_f[ti] > PARK_FROM_BUILDING_M))
-share = np.where(forest, 1.0, np.where(park, PARK_SHARE, 0.0)) * (1 - 0.7 * SMOOTH(0.78, FOGGED, tr))
+# measured ground above the campus base (SRTM, as smoothed for the terrain grid), not the hills as drawn taller
+h_t = ndimage.map_coordinates(Hs - BASE, [(TZ - z0) / step_z, (TX - x0) / step_x], order=1, mode='nearest')
+hill_t = SMOOTH(HILL_LOW_M, HILL_HIGH_M, h_t)
+share = np.where(forest, FOREST_SHARE, np.where(park, PARK_SHARE, 0.0)) * (1 - (1 - HILL_SHARE) * hill_t) * \
+        (1 - 0.7 * SMOOTH(0.78, FOGGED, tr))
 clear = (d_road_f[ti] > CLEAR_ROAD_M) & (d_water_f[ti] > CLEAR_WATER_M) & (d_bld_f[ti] > CLEAR_BUILDING_M) & \
         (d_camp_f[ti] > CLEAR_CAMPUS_M) & (tr <= FOGGED)
 if len(portals):
@@ -672,6 +680,10 @@ for i in np.flatnonzero(keep):
     if any(exact_lines[j][0].distance(pt) < exact_lines[j][1] for j in near) or len(water_tree.query(pt, predicate='within')):
         keep[i] = False
         exact_dropped += 1
+# how many of the clear tree-cover cells have a tree, on low ground and on the hills (inside the clear area)
+inner = clear & forest & (tr <= 0.78)
+kept_share = {'low': round(float(keep[inner & (h_t < HILL_LOW_M)].mean()), 3),
+              'hill': round(float(keep[inner & (h_t >= HILL_HIGH_M)].mean()), 3)}
 order = rng.permutation(int(keep.sum()))  # shuffled, so that any first share of the list is spread evenly
 kx, kz, kf, ks = TX[keep][order], TZ[keep][order], forest[keep][order], size[keep][order]
 # code per tree: 0-9 a forest tree (size step), 10-19 a park tree; forest trees are larger on average
@@ -680,13 +692,16 @@ trees_out = {
     'meta': {
         'generatedBy': 'tools/build_surroundings.py', 'generatedAt': time.strftime('%Y-%m-%d'),
         'scope': 'Trees round the campus (owner, Prompt 18, D43): scenery only, never selectable, searchable or routable.',
-        'note': (f'One clump at most per {TREE_STEP_M:.0f} m cell: always where ESA WorldCover 2021 shows tree cover, in '
-                 f'{PARK_SHARE:.0%} of the cells on open land (park); none within {CLEAR_ROAD_M:.0f} m of a road or path, '
+        'note': (f'One clump at most per {TREE_STEP_M:.0f} m cell: in {FOREST_SHARE:.0%} of the cells where ESA WorldCover 2021 shows tree cover, in '
+                 f'{PARK_SHARE:.0%} of the cells on open land (park), falling to {HILL_SHARE:.0%} of that on the hills '
+                 f'({HILL_LOW_M:.0f}-{HILL_HIGH_M:.0f} m of measured ground above the campus base and up); none within {CLEAR_ROAD_M:.0f} m of a road or path, '
                  f'{CLEAR_WATER_M:.0f} m of water, {CLEAR_BUILDING_M:.0f} m of a building or {CLEAR_CAMPUS_M:.0f} m of the campus. '
                  'trees: flat [x, z, code, ...], x and z in metres, code 0-9 a forest tree and 10-19 a park tree (the last digit is its size). '
                  'Positions are illustrative; which ground has trees follows the data.'),
         'attribution': [WC_META['attribution'], 'Map data © OpenStreetMap contributors (ODbL 1.0)'],
         'forest': int(kf.sum()), 'park': int((~kf).sum()),
+        # share of the clear tree-cover cells inside the clear area that have a tree: low ground and hills
+        'keptShare': kept_share,
     },
     'trees': [v for x, z, c in zip(kx, kz, code) for v in (int(round(x)), int(round(z)), int(c))],
 }
@@ -719,4 +734,4 @@ print('lone buildings (standing on the drawn hill):', lone, 'of', len(off_polys)
 print('size', OUT.stat().st_size // 1024, 'KiB')
 print('ponds from WorldCover:', len(ponds), sum(p['areaM2'] for p in ponds), 'm2; cover cells changed:', cover_changes)
 print('trees:', trees_out['meta']['forest'], 'forest,', trees_out['meta']['park'], 'park;', TREES_OUT.stat().st_size // 1024, 'KiB;',
-      exact_dropped, 'dropped by the exact clearance check')
+      exact_dropped, 'dropped by the exact clearance check; kept share of tree-cover cells', kept_share)

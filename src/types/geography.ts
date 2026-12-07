@@ -145,7 +145,11 @@ export interface SurroundingsData {
 
 /** The trees round the campus (Prompt 18, D43), made by tools/build_surroundings.py. Scenery only. */
 export interface OffCampusTreesData {
-  meta: { generatedBy: string; generatedAt: string; scope: string; note: string; attribution: string[]; forest: number; park: number };
+  meta: {
+    generatedBy: string; generatedAt: string; scope: string; note: string; attribution: string[]; forest: number; park: number;
+    /** share of the clear tree-cover cells inside the clear area that have a tree, on low ground and on the hills */
+    keptShare: { low: number; hill: number };
+  };
   /** flat [x, z, code, ...]: metres; code 0-9 a forest tree, 10-19 a park tree, the last digit its size */
   trees: number[];
 }
