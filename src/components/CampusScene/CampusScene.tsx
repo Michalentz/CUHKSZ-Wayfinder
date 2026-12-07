@@ -6,7 +6,7 @@ import { CONFIG } from '../../config';
 import { useAppStore } from '../../state/useAppStore';
 import { BuildingLabels } from '../Buildings/BuildingLabels';
 import { BuildingDetails } from '../Buildings/BuildingDetails';
-import { Buildings } from '../Buildings/Buildings';
+import { Buildings, CampusStructures } from '../Buildings/Buildings';
 import { Birds } from '../Environment/Birds';
 import { Clouds } from '../Environment/Clouds';
 import { EnvironmentController, Sky } from '../Environment/Sky';
@@ -23,6 +23,7 @@ import { CameraRig } from './CameraRig';
 import { Ground } from './Ground';
 import { Lighting } from './Lighting';
 import { MyLocationMarker } from './MyLocationMarker';
+import { OffCampusBuildings } from './OffCampusBuildings';
 import { RouteOverlay } from './RouteOverlay';
 import { Surroundings } from './Surroundings';
 
@@ -89,6 +90,7 @@ export function CampusScene() {
         <Surroundings />
         <Ground />
         <Buildings />
+        <CampusStructures />
         <BuildingDetails />
         <Trees />
         <StreetLights />
@@ -96,6 +98,7 @@ export function CampusScene() {
         <Birds />
         <RouteLines />
         <AfterFirstFrame>
+          <OffCampusBuildings />
           <Traffic />
           <Nature />
           <WindStreaks />

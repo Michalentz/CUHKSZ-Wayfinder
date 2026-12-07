@@ -2,8 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { terrain } from '../../data/campus';
-import { geography } from '../../data/geography';
+import { decorGeography, terrain } from '../../data/campus';
 import { scatterPlants, type Plant } from '../../services/plants';
 import { WIND_GLSL } from '../../services/wind';
 import { seededRandom } from '../../utils/geometry2d';
@@ -19,7 +18,7 @@ import { campusTrees } from './Trees';
 
 const nature = { uLight: { value: 1 }, uDay: { value: 1 }, uNight: { value: 0 } };
 let plantCache: Plant[] | null = null;
-const campusPlants = () => (plantCache ??= scatterPlants(geography, campusTrees()));
+const campusPlants = () => (plantCache ??= scatterPlants(decorGeography, campusTrees()));
 
 /** Bend a plant material in the wind: more towards the top (y up to `height` m), with the gusts. */
 function withWindBend<T extends THREE.Material>(m: T, amount: number, key: string): T {

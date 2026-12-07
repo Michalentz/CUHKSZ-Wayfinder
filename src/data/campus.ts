@@ -1,8 +1,11 @@
 import { CONFIG } from '../config';
 import { buildCampusBuildings } from '../services/campusBuildings';
+import { structuresFrom } from '../services/mappedBuildings';
 import { blendSamplers, createTerrainSampler, flatsFor, withFlats, withRelief } from '../services/terrain';
 import { geography } from './geography';
+import { campusBuildingParts } from './geography/buildingParts';
 import { surroundings } from './geography/surroundings';
+import type { CampusGeography } from '../types/geography';
 
 /** Ground of the campus grid on its own (exaggerated like the rendered ground). */
 export const campusTerrain = createTerrainSampler(geography.terrain, CONFIG.terrainExaggeration);
@@ -17,7 +20,17 @@ const levelled = withFlats(measuredTerrain, flatsFor(geography.areas.filter((a) 
  * ground, with the pitches levelled (D35) and the hills away from the campus drawn taller (D33).
  */
 export const terrain = withRelief(levelled, surroundings.relief);
-export const campusBuildings = buildCampusBuildings(geography.buildings, geography.campusAreas);
+export const campusBuildings = buildCampusBuildings(geography.buildings, geography.campusAreas, campusBuildingParts.parts);
+/** Mapped structures on the campus with no entry of their own (D41): drawn, never selectable or searchable. */
+export const campusStructures = structuresFrom(campusBuildingParts.extras);
+/** The campus geography with those structures among its buildings, so decoration keeps clear of them. */
+export const decorGeography: CampusGeography = {
+  ...geography,
+  buildings: [
+    ...geography.buildings,
+    ...campusStructures.map((s) => ({ osmId: s.id, footprint: s.footprint, holes: s.holes, centroid: s.centroid, areaM2: s.areaM2, osmTags: {} })),
+  ],
+};
 export const buildingById = new Map(campusBuildings.map((b) => [b.id, b]));
 
 const { minX, maxX, minZ, maxZ } = geography.bounds;

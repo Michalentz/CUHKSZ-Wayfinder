@@ -1,8 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { CONFIG } from '../../config';
-import { terrain } from '../../data/campus';
-import { geography } from '../../data/geography';
+import { decorGeography, terrain } from '../../data/campus';
 import { scatterTrees } from '../../services/scenery';
 import { WIND_GLSL } from '../../services/wind';
 import { envUniforms, windUniforms } from './environment';
@@ -64,7 +63,7 @@ leafMat.customProgramCacheKey = () => 'tree-wind';
 
 let treeCache: ReturnType<typeof scatterTrees> | null = null;
 /** The campus trees (deterministic; computed once and shared with the leaves and fireflies). */
-export const campusTrees = () => (treeCache ??= scatterTrees(geography, CONFIG.treeCount));
+export const campusTrees = () => (treeCache ??= scatterTrees(decorGeography, CONFIG.treeCount));
 
 /** Low-poly instanced trees: one draw call per shape regardless of tree count. */
 export function Trees() {

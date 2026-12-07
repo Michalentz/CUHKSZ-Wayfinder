@@ -1,8 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { terrain } from '../../data/campus';
-import { geography } from '../../data/geography';
+import { decorGeography, terrain } from '../../data/campus';
 import { samplers } from '../../services/pathGeometry';
 import { placeStreetLamps } from '../../services/scenery';
 import { lampThreshold } from '../../services/skyPalette';
@@ -45,7 +44,7 @@ export function StreetLights() {
       }),
     [],
   );
-  const lamps = useMemo(() => placeStreetLamps(geography, shelters), [shelters]);
+  const lamps = useMemo(() => placeStreetLamps(decorGeography, shelters), [shelters]);
   const poles = useRef<THREE.InstancedMesh>(null);
   const heads = useRef<THREE.InstancedMesh>(null);
   const pools = useRef<THREE.InstancedMesh>(null);

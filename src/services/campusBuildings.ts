@@ -1,7 +1,8 @@
 import { BUILDING_CATALOG } from '../data/buildings/buildingCatalog';
-import type { BuildingCategory, CampusBuilding, HeightSource } from '../types/buildings';
+import type { BuildingBlock, BuildingCategory, CampusBuilding, HeightSource, MappedBuildingRecord } from '../types/buildings';
 import type { CampusArea, CampusAreaId, RawBuilding } from '../types/geography';
 import { pointInPolygon } from '../utils/geometry2d';
+import { blocksFromParts } from './mappedBuildings';
 
 export const METRES_PER_STOREY = 3.8;
 
@@ -31,12 +32,22 @@ function resolveHeight(raw: RawBuilding, category: BuildingCategory, entry?: (ty
   return { heightM: small * METRES_PER_STOREY + 1, levels: small, source: 'CATEGORY_DEFAULT' };
 }
 
-/** Merge OSM footprints with the curated catalogue into display-ready buildings. */
-export function buildCampusBuildings(raw: RawBuilding[], areas: CampusArea[]): CampusBuilding[] {
+/**
+ * Merge OSM footprints with the curated catalogue into display-ready buildings. A building with
+ * OSM building parts (`parts`, by OSM id) is drawn as its parts, and is as tall as its tallest (D41).
+ */
+export function buildCampusBuildings(raw: RawBuilding[], areas: CampusArea[], parts: Record<string, MappedBuildingRecord[]> = {}): CampusBuilding[] {
   return raw.map((b) => {
     const entry = BUILDING_CATALOG[b.osmId];
     const category = entry?.category ?? categoryFromOsm(b.osmTags);
-    const { heightM, levels, source } = resolveHeight(b, category, entry);
+    const own = resolveHeight(b, category, entry);
+    const pieces = parts[b.osmId];
+    const blocks: BuildingBlock[] = pieces?.length
+      ? blocksFromParts(pieces, own.heightM)
+      : [{ footprint: b.footprint, holes: b.holes, baseM: 0, topM: own.heightM }];
+    const heightM = Math.max(...blocks.map((k) => k.topM));
+    const levels = pieces?.length ? undefined : own.levels;
+    const source: HeightSource = pieces?.length ? 'OSM_PARTS' : own.source;
     const campusArea: CampusAreaId | null = areas.find((a) => pointInPolygon(b.centroid[0], b.centroid[1], a.polygon))?.id ?? null;
     const osmName = b.osmTags['name:en'] ?? b.osmTags.name;
     return {
@@ -55,6 +66,7 @@ export function buildCampusBuildings(raw: RawBuilding[], areas: CampusArea[]): C
       levels,
       nameSource: entry?.nameSource ?? (osmName ? 'OSM_NAME' : 'UNNAMED'),
       heightSource: source,
+      blocks,
       geometrySource: 'OSM_FOOTPRINT',
       note: entry?.note,
       noteZh: entry?.noteZh,

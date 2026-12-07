@@ -365,3 +365,41 @@ Verbatim, with how the AI read it: [prompts/16-colliding-tunnels.md](prompts/16-
 How it was checked:
 - 187 unit tests, 6 of them new: every tunnel end has one mouth; twin bores are joined; no two portals cut through each other, and no headwall stands in front of another facing the same way; arches keep their pillar and stay within the headwall; a lone tunnel end is laid out as before. The old layout fails the last two checks (4 pairs of headwalls cut through each other, 6 pairs overlapped side to side). `npm run build` passes.
 - Headless screenshots of the twin tunnel north of the Lower Campus, from the front and from the hill behind, and of a staggered pair farther out, where the hood now carries the shorter bore out to its mouth. No console errors.
+
+### Prompt 17: buildings in the empty spaces
+Verbatim, with the AI's four questions, the owner's answers and how the AI read them: [prompts/17-buildings-in-the-empty-spaces.md](prompts/17-buildings-in-the-empty-spaces.md).
+
+- **The owner asked for:** buildings in the empty spaces, from information on the internet, with the terrain, heights and details "throughly accurate", and questions first.
+- **The AI asked four questions, and the owner chose:** buildings both on the campus and round it; open data plus estimates recorded as estimates; simple, muted blocks round the campus and the campus style on it; and the true ground near buildings, keeping the taller mountain elsewhere.
+
+### Buildings round the campus, campus buildings in sections, true ground (done by the AI)
+
+- **Data (D40).** All OSM buildings and building parts in the scenery box (1,246 objects). Where OSM has none, the footprints of the East Asian building dataset (EABD, CC BY 4.0), read from the Overture Maps buildings theme with DuckDB (the Overture command-line tool failed on a network error). For heights, the CNBH-10m building-height map (CC BY 4.0) was downloaded from Zenodo and checked against its published md5. The AI first fetched the wrong tile (X113Y23 ends at about 114.0° E) before finding the right one (X115Y23). Commercial maps were not used.
+- **Round the campus (D40).** 4,888 buildings as pale, flat-roofed blocks inside the clear area, fading into the haze: 632 from OSM and 4,256 from EABD. Each records where its height came from: OSM height (7), OSM floors × 3.2 m (320), CNBH-10m (3,471), the tagged towers round it (37) or an estimate by type (1,053). They are one mesh, loaded as a separate file after the first frame (694 KB, 274 KB gzipped), with no shadows and no pointer handlers, so they are never selectable, searchable or routable.
+- **On the campus (D41).** The Teaching Complex, Teaching A, the Eighth College and the block beside it are drawn as their OSM sections, with the bridges between them; the card says "up to … m" and "OpenStreetMap building parts". Their heights now differ from the catalogue's estimates; this is recorded as conflict C16. Teaching A's main section is itself named 教学楼A in OSM, which supports the earlier match by position. Also drawn in the campus style, but not selectable: 11 covered ways between the Lower Campus buildings, raised over the footpaths that run under them, and 18 small buildings that only EABD shows. Trees, plants and lamps keep clear of them.
+- **Terrain and cloud (D42).** Within 25 m of the buildings round the campus the ground is the measured SRTM ground, easing back to the taller hills by 250 m; the mountain between the campus areas keeps its height. The sea of cloud is cleared round the buildings. Credits for OSM, Overture, EABD and CNBH are in the footer, the About panel and the README.
+
+Problems found by the AI's own checks and fixed:
+- **Underground metro stations** (`location=underground`) would have been drawn as blocks of up to 20,000 m² over the roads; they are left out.
+- **A 3D-building relation** (an outline plus its parts) was read as a footprint, drawing the Eighth College twice; such relations are now read through their member ways.
+- **The covered ways** would have stood as solid 9-12 m walls across the footpaths between the teaching buildings. They are drawn open beneath (P17-2), as the one tagged with a base is.
+- **One 82 m² EABD footprint on the hill** between the campus areas flattened much of the hill: the existing test of the mountain's height failed. A lone building now stands on the drawn hill (P17-4).
+- **CNBH-10m underestimates the towers here.** Checked against the 309 OSM-tagged buildings round the campus, it gives 29.2 m on average where OSM gives 68.3 m: it rarely goes above about 35 m, and it gives low buildings beside towers the towers' height. Two fixes:
+  - **Towers.** A tower-sized footprint that CNBH shows as tall, with tagged towers round it, takes their median height (P17-3). With each tagged building's own height hidden, this cut the mean error from 44.5 m to 20.6 m.
+  - **Small campus structures** would have stood 17-30 m tall beside the Library and the teaching buildings. They are now two storeys (P17-1).
+- **The longer credits** wrapped to two lines in the footer. The footer now has a short version; the full one is in the About panel.
+
+How it was checked:
+- 200 unit tests, 13 of them new:
+  - the buildings round the campus stand off the campus and inside the frontier, each with a mapped footprint and a height with its source;
+  - 97 % or more of them stand on the measured ground;
+  - campus parts lie on their buildings, and a building with parts is as tall as its tallest part;
+  - every other building is still one block at its old height;
+  - the structures on the campus stay out of buildings and off roads, and covered ways are raised;
+  - the reading of the data files, and the merged geometry keeps roofs and walls apart.
+- The existing test that the mountain stays tall still passes. A check found no point of the relief grid drawn taller than before. `npm run build` passes; the main download grew by 12 KB gzipped (the larger relief grid).
+- The smoke script at laptop, iPad and phone sizes: no console errors. Extra headless screenshots, all without console errors:
+  - the overview by day and at night;
+  - close-ups of the Teaching Complex, the Eighth College, Teaching A, the University Sports Hall and Diligentia College;
+  - a low view across the Lower Campus towards the towers beyond it;
+  - the phone overview.

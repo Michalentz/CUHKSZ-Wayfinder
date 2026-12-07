@@ -1,0 +1,10 @@
+{
+ "source": "CNBH-10m (Wu et al., 2023), doi:10.5281/zenodo.7923866, CC BY 4.0, tile CNBH10m_X115Y23.tif",
+ "tileCrs": "EPSG:32650",
+ "note": "Building height (2020) resampled (nearest cell) onto the campus frame; PNG values are decimetres, 0 = no building; row 0 is the north edge.",
+ "originX": -3029.77,
+ "originZ": -3061.3,
+ "step": 10.0,
+ "cols": 617,
+ "rows": 602
+}

@@ -37,7 +37,7 @@ export function BuildingCard() {
             <span className="chip">{CATEGORY_LABEL[b.category][lang]}</span>
             {b.campusArea && <span className="chip">{AREA_LABEL[b.campusArea][lang]}</span>}
             <span className="chip">
-              {t.height}: {estimated ? `${t.approx} ` : ''}{Math.round(b.heightM)} m{b.levels ? ` · ${b.levels} ${t.storeys}` : ''}
+              {t.height}: {estimated ? `${t.approx} ` : b.heightSource === 'OSM_PARTS' ? `${t.upTo} ` : ''}{Math.round(b.heightM)} m{b.levels ? ` · ${b.levels} ${t.storeys}` : ''}
             </span>
           </p>
         </div>

@@ -1,11 +1,11 @@
 """Build the scenery round the campus: hills, roads, water and land cover, fading into cloud.
 
-Usage: python tools/build_surroundings.py   (after tools/build_geography.py)
+Usage: python tools/build_surroundings.py   (after tools/build_geography.py and tools/build_buildings.py)
 
 The owner asked for the terrain nearby, "like the mountains and other roads", that need not lead
 anywhere and may end in cloud "like in games where an area hasn't been unlocked" (Prompt 13,
 decision D28). Everything here is scenery only: nothing is selectable, searchable or routable,
-no off-campus buildings are drawn, and nothing is invented:
+and nothing is invented:
 
 - terrain: SRTM 30 m sampled every 75 m (data-raw/dem/srtm30m_surroundings.json), smoothed;
 - roads, water and land cover: OpenStreetMap (data-raw/osm/osm_surroundings_wide_*.json);
@@ -16,14 +16,19 @@ campus roads, tunnels kept for portals and cars, road ends carried onto the camp
 named greenways and the hill trail, long routes for the passing cars ("traffic"), and a cloud mask
 covering what is not road, campus or hill.
 
+Prompt 17 (D40, D42) added the buildings round the campus (drawn from
+src/data/geography/offCampusBuildings.generated.json, made by tools/build_buildings.py): the relief
+grid now covers the whole scenery, the ground is true (not drawn taller) near those buildings as
+near the campus, and the cloud is cleared round them.
+
 Writes src/data/geography/surroundings.generated.json and src/data/geography/cloudMask.png.
 """
 import json, math, pathlib, re, time
 
 import numpy as np
 from matplotlib.path import Path
-from PIL import Image
-from scipy import ndimage
+from PIL import Image, ImageDraw
+from scipy import ndimage, signal
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEM = json.loads((ROOT / 'data-raw/dem/srtm30m_surroundings.json').read_text(encoding='utf-8'))
@@ -436,18 +441,52 @@ def feature_distance(x0, z0, step, cols, rows, lines, polys):
     return np.minimum(d_line, d_poly)
 
 
-rb_x0, rb_z0 = B['minX'] - RELIEF['farM'] - 100, B['minZ'] - RELIEF['farM'] - 100
-rb_cols = int((B['maxX'] - B['minX'] + 2 * RELIEF['farM'] + 200) / RELIEF['step']) + 1
-rb_rows = int((B['maxZ'] - B['minZ'] + 2 * RELIEF['farM'] + 200) / RELIEF['step']) + 1
+# the buildings round the campus (owner, Prompt 17, D40): the ground stays true near them (D42)
+OFF_BUILDINGS = json.loads((ROOT / 'src/data/geography/offCampusBuildings.generated.json').read_text(encoding='utf-8'))
+off_polys = [[(r['p'][i], r['p'][i + 1]) for i in range(0, len(r['p']) - 1, 2)] for r in OFF_BUILDINGS['buildings']]
+
+
+def raster_polys(x0, z0, step, cols, rows, polys):
+    """True in the cells the polygons cover (each at least the cells its outline crosses); rows run north to south."""
+    img = Image.new('1', (cols, rows), 0)
+    draw = ImageDraw.Draw(img)
+    for poly in polys:
+        draw.polygon([((x - x0) / step, (z - z0) / step) for x, z in poly], fill=1, outline=1)
+    return np.array(img, dtype=bool)
+
+
+def distance_to(cells, step):
+    return ndimage.distance_transform_edt(~cells) * step if cells.any() else np.full(cells.shape, np.inf)
+
+
+# the relief grid covers the whole scenery, on the same 20 m lattice as when it covered only the campus
+st = RELIEF['step']
+near_x0, near_z0 = B['minX'] - RELIEF['farM'] - 100, B['minZ'] - RELIEF['farM'] - 100
+rb_x0 = near_x0 - math.floor((near_x0 - x0) / st) * st
+rb_z0 = near_z0 - math.floor((near_z0 - z0) / st) * st
+rb_cols, rb_rows = int((X1 - rb_x0) / st) + 1, int((Z1 - rb_z0) / st) + 1
 fine = 5.0
-d_campus = feature_distance(rb_x0, rb_z0, fine, int((rb_cols - 1) * RELIEF['step'] / fine) + 1, int((rb_rows - 1) * RELIEF['step'] / fine) + 1,
-                            [(r['points'], r['width']) for r in GEO['roads']], campus_polys)
-k = int(RELIEF['step'] / fine)
-mask = SMOOTH(RELIEF['nearM'], RELIEF['farM'], d_campus[::k, ::k][:rb_rows, :rb_cols])
+k = int(st / fine)
+f_cols, f_rows = (rb_cols - 1) * k + 1, (rb_rows - 1) * k + 1
+d_campus = feature_distance(rb_x0, rb_z0, fine, f_cols, f_rows, [(r['points'], r['width']) for r in GEO['roads']], campus_polys)
+# A lone building (less than LONE_M2 of building within 100 m, such as a hut on a hill) stands on the
+# drawn ground and leaves the hill its relief; where buildings stand together the ground is true
+# (AI choice, SOURCE_AUDIT P17-4: one small, possibly mistaken footprint should not flatten a hill).
+LONE_M2, LONE_R = 500.0, 100.0
+bld = raster_polys(rb_x0, rb_z0, fine, f_cols, f_rows, off_polys)
+rr = int(LONE_R / fine)
+yy, xx = np.mgrid[-rr:rr + 1, -rr:rr + 1]
+built_near = signal.fftconvolve(bld.astype(float), (xx * xx + yy * yy <= rr * rr).astype(float), mode='same') * fine * fine
+d_buildings = distance_to(bld & (built_near >= LONE_M2), fine)
+lone = sum(1 for poly in off_polys
+           if (lambda c, r: 0 <= r < f_rows and 0 <= c < f_cols and built_near[r, c] < LONE_M2)(
+               int(round((sum(x for x, _ in poly) / len(poly) - rb_x0) / fine)), int(round((sum(z for _, z in poly) / len(poly) - rb_z0) / fine))))
+mask = SMOOTH(RELIEF['nearM'], RELIEF['farM'], np.minimum(d_campus, d_buildings)[::k, ::k][:rb_rows, :rb_cols])
 relief = {
     'note': ('Hills are drawn taller than measured away from the campus (owner, Prompt 14, D33): above the campus '
              f"base, height h becomes h * (1 + (factor - 1) * mask * smoothstep(lowM, highM, h)). mask is 0 within nearM of "
-             f"the campus outlines and campus roads and 1 beyond farM; letters 0-9a-z are 0..1 in 35 steps; 1 outside the grid."),
+             f"the campus outlines, the campus roads and the buildings round the campus that stand with others (Prompt 17, D42), and 1 beyond farM; "
+             f"letters 0-9a-z are 0..1 in 35 steps; 1 outside the grid."),
     **RELIEF, 'originX': round(rb_x0, 1), 'originZ': round(rb_z0, 1), 'cols': rb_cols, 'rows': rb_rows,
     'mask': [''.join(LEVELS[int(round(v * 35))] for v in row) for row in mask],
 }
@@ -461,12 +500,13 @@ clear_lines = [(r['points'], r['width']) for r in roads] + [(r['points'], r['wid
               [(r['points'], r['width']) for r in trails if r['kind'] == 'greenway']
 d_road = feature_distance(x0, z0, cstep, ccols_, crows_, clear_lines, [])
 d_camp = feature_distance(x0, z0, cstep, ccols_, crows_, [], campus_polys)
-cloud = np.minimum(SMOOTH(6, 40, d_road), SMOOTH(30, 150, d_camp))
+d_bld = distance_to(raster_polys(x0, z0, cstep, ccols_, crows_, off_polys), cstep)
+cloud = np.minimum(np.minimum(SMOOTH(6, 40, d_road), SMOOTH(30, 150, d_camp)), SMOOTH(10, 60, d_bld))
 cloud = ndimage.gaussian_filter(cloud, 0.8)
 CLOUD_PNG = ROOT / 'src/data/geography/cloudMask.png'
 Image.fromarray(np.round(cloud * 255).astype(np.uint8), 'L').save(CLOUD_PNG, optimize=True)
 clouds = {
-    'note': 'cloudMask.png: 0 clear (roads, a margin round the campus) to 255 full cloud; row 0 is the north edge. The app also clears the hills by height.',
+    'note': 'cloudMask.png: 0 clear (roads, a margin round the campus and round the buildings) to 255 full cloud; row 0 is the north edge. The app also clears the hills by height.',
     'originX': round(x0, 2), 'originZ': round(z0, 2), 'width': round((ccols_ - 1) * cstep, 2), 'depth': round((crows_ - 1) * cstep, 2),
     'cols': ccols_, 'rows': crows_,
 }
@@ -498,7 +538,7 @@ for e in OSM['elements']:
 data = {
     'meta': {
         'generatedBy': 'tools/build_surroundings.py', 'generatedAt': time.strftime('%Y-%m-%d'),
-        'scope': 'Scenery round the campus (owner, Prompt 13, D28): terrain, roads, water and land cover only. Not selectable, searchable or routable; no off-campus buildings.',
+        'scope': 'Scenery round the campus (owner, Prompt 13, D28): terrain, roads, water and land cover; the buildings round the campus are in offCampusBuildings.generated.json (Prompt 17, D40). Not selectable, searchable or routable.',
         'osmFile': OSM_FILE.name, 'osmTimestamp': OSM.get('osm3s', {}).get('timestamp_osm_base'),
         'attribution': ['Map data © OpenStreetMap contributors (ODbL 1.0)', 'Elevation: SRTM (NASA/USGS, public domain) via OpenTopoData'],
     },
@@ -513,4 +553,5 @@ print(f"terrain {rows}x{cols} ({round(float(Hs.min()))}-{round(float(Hs.max()))}
       f"roads {len(roads)} pieces ({joined_ends} joined to campus roads, {sum(r['bridge'] for r in roads)} bridges), tunnels {len(tunnels)}, "
       f"trails {len(trails)}, traffic routes {len(traffic)}, water {len(water)}, rivers {len(rivers)}")
 print('cloud mask', CLOUD_PNG.stat().st_size // 1024, 'KiB', ccols_, 'x', crows_, 'relief', rb_cols, 'x', rb_rows)
+print('lone buildings (standing on the drawn hill):', lone, 'of', len(off_polys))
 print('size', OUT.stat().st_size // 1024, 'KiB')
