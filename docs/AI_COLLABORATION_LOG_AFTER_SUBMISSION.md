@@ -154,3 +154,45 @@ Problem found by the AI's own checks and fixed:
 How it was checked:
 - 208 unit tests pass. `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Headless screenshots of the About panel on a laptop in English and on a phone in Chinese show the card and the right link, with no console errors.
 - The APK: `apksigner` verifies the signature (schemes v2 and v3), `aapt2` shows the package name, version, minimum Android version and the three permissions, and the listing shows the web app's files inside. **The APK was not run on a phone or an emulator,** because the laptop has neither.
+
+### Prompt 20: navigation from your location, and an outro, in the demo video
+Verbatim, with the AI's questions and how the AI read it: [prompts/20-demo-navigation-and-outro.md](prompts/20-demo-navigation-and-outro.md).
+
+- **The owner asked:** "for the demo video i want you to continue and show the process of the google maps like feature where when you press go it depends on your location. Then once the video ends, please make an motion graphic outro of cuhksz wayfinder. Any questions?"
+- **The AI asked two questions.** The owner chose to add both to both videos, making them longer (the AI's recommendation), and an outro with only the name and the logo (not the AI's recommendation, which added a tagline).
+
+### The navigation scene and the outro (done by the AI; the video is kept outside the repository)
+
+- **Navigation scene.** Recorded the same way as the other scenes, at 11:50 on Monday 14 December. It uses the app's labelled demo location, on the lawn between the Student Centre and the Zhang Ling Bin Building, with Teaching C as the destination. The app filled in "My location" as the start by itself. The scene shows pressing **Start navigation**, the view turning to face along the route, and **Demo: walk the route**. The directions change at the right turn and the left turn, and the scene ends on "You have arrived at Teaching C". The app's notices stay on screen: the demo location, the demo walk at about four times walking speed, and the bus notice. In the videos the walk is also time-lapsed, eight times in the long video and sixteen times in the short one, with short ramps in speed. The scene comes after the directions scene and before the night scene.
+- **A change for the recording only.** The demo walk moves the dot 3 m every half second, so in a video it hops. For the recording, the page was given steps of 0.1 m every sixtieth of a second. The speed is the same, but the dot glides. The app itself was not changed, as with the zoom fix.
+- **Outro.** An animation written in HTML and SVG and drawn frame by frame at 60 frames a second, on a night-blue background:
+  - The campus map draws itself outwards from the blue dot. Its paths, roads, buildings and water are the app's own OpenStreetMap-based map data.
+  - The route from the scene is traced to Teaching C. The AI ran the app's own route planner outside the repository to get it: 231 m, against the app's "230 m".
+  - The destination turns into the app's pin, which moves aside for "CUHK-SZ Wayfinder".
+  - It lasts 5 s in the long video. In the short one it lasts 3.95 s and plays 1.25 times as fast.
+- **Sound.** A soft chime when the directions change and a three-note chime on arrival. The music's bars are now timed to the moment the pin lands in the outro: two bars build into it (ii–V in D major), a bell chord and a soft low boom land with the pin, the music stays calm under the name, and the drums come back as the video loops to its start.
+- **Lengths.** The short video went from 13.35 s to 22.98 s, and the long one from 29.12 s to 43.63 s. Both are a little longer than the AI's estimates of about 20 s and 40 s.
+
+Problems found by the AI's own checks and fixed:
+- **A caption too short to read.** In the short video, "Navigate from where you are" showed for about 0.3 s, so that part now plays at normal speed.
+- **A name shown too briefly.** In the short video the complete name showed for about half a second before the loop, so the short outro plays faster and holds the name for about a second.
+
+How it was checked:
+- A scan of both videos for jumps and stalls. The only new jump is the app closing its panel when **Start navigation** is pressed. The rest are panel and dialog changes, as before, and the first frame of the loop's dissolve.
+- Contact sheets of the new scene and the outro.
+- Each audio track checked by section: −19.5 to −21 dBFS on average, peaks −4.4 and −4.6 dBFS. A spectrogram shows the build and the bell landing with the pin. The AI cannot listen, so the sound was checked only by measurement.
+
+### Prompt 20 follow-up: the ending repeated
+Verbatim, with how the AI read it: the "Follow-up" section of [prompts/20-demo-navigation-and-outro.md](prompts/20-demo-navigation-and-outro.md).
+
+- **The owner's feedback:** "fix the ending of the video, for some reason it repeats".
+- **What the AI found:** both videos were built to loop without a seam. In the last 0.5 s (short video) or 0.7 s (long video), the outro dissolved back into the opening shot, with its caption "Explore the whole campus in 3D". The music was rendered round a loop, so its drums came back over that dissolve. Watched once, the end looked like the video starting over.
+- **The change:**
+  - Each video now starts on the first frame of the opening shot and ends on the name. The complete name stays on screen for about 1.5 s in the short video and 2 s in the long one.
+  - The music starts on a downbeat at the first frame, and the pin still lands on a downbeat. After that, the last D major chord rings under the name and fades to silence over the final 0.7 s. The echo and reverb no longer wrap round from the end to the start.
+  - The videos are now 23.48 s and 44.33 s long.
+
+How it was checked:
+- The first and last frames of all four files: the opening shot and the name.
+- The last 10 ms of each soundtrack are below −80 dBFS.
+- A scan for jumps finds only the same panel and dialog changes as before.
