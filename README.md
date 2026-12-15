@@ -36,11 +36,13 @@ The campus is spread over three areas on a hillside, linked by University Drive 
 6. The time button opens **Time and lighting**: **Play the day** runs the light through a day in 90 seconds, and **Look at the sun / moon** turns the view to the sky.
 7. The 中文 button switches language.
 
+**Android app:** open the **About** tab and tap **Download the APK**, or get it from the [latest release](https://github.com/Michalentz/CUHKSZ-Wayfinder/releases/latest). Android may ask you to allow installs from your browser first. It is the same app, works offline, and keeps your location on the phone.
+
 Demo links (labelled in the app): `?at=2026-12-08T08:05` sets the clock; `?loc=22.691847,114.208953` sets a demo position; `?loc=bus:L2` rides along with a simulated Line 2 bus.
 
 ## AI tools used
 
-- **Claude Code (Claude Opus, Anthropic)** wrote the code, built the data pipeline from OpenStreetMap and SRTM, and tested the app, following the owner's prompts. Every prompt and what the AI did is in [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md) (up to the submission on 6 December) and [docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md) (7 December), with the prompts verbatim in [docs/prompts/](docs/prompts/).
+- **Claude Code (Claude Opus, Anthropic)** wrote the code, built the data pipeline from OpenStreetMap and SRTM, and tested the app, following the owner's prompts. Every prompt and what the AI did is in [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md) (up to the submission on 6 December) and [docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md) (7 December on), with the prompts verbatim in [docs/prompts/](docs/prompts/).
 - Sources and every decision about transport data: [docs/SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md).
 
 ## Feedback from real users
@@ -64,6 +66,16 @@ npm run dev      # development
 npm run build    # production build in dist/ (upload dist/ to any static host)
 npm test         # unit tests
 ```
+
+The Android app (needs JDK 21 and the Android SDK with platform 37):
+
+```
+npm run android                           # build the site and copy it into android/
+cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release-unsigned.apk
+apksigner sign --ks <your key> --out cuhksz-wayfinder.apk app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+The signing key is kept outside git. Every update must be signed with the same key, or Android will not install it over the old version.
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildings round the campus where OpenStreetMap has none: EABD (Shi et al. 2023, CC BY 4.0). Building heights where OpenStreetMap has none: CNBH-10m (Wu et al. 2023, CC BY 4.0). Land cover round the campus: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0). Elevation: SRTM (NASA/USGS).
 
@@ -105,11 +117,13 @@ Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildin
 6. 点时间按钮打开 **时间与光照**：**播放一天** 在 90 秒内走完一天的光照，**看太阳 / 看月亮** 把视角转向天空。
 7. 点 English/中文 按钮切换语言。
 
+**安卓应用：** 打开 **关于** 页，点 **下载 APK**，或从[最新版本](https://github.com/Michalentz/CUHKSZ-Wayfinder/releases/latest)下载。安卓可能会先要求你允许浏览器安装应用。它与网页是同一个应用，可离线使用，你的位置依然只保留在手机上。
+
 演示链接（应用内会标注）：`?at=2026-12-08T08:05` 设置时间；`?loc=22.691847,114.208953` 设置演示位置；`?loc=bus:L2` 模拟乘坐 2 号线校巴。
 
 ## 使用的 AI 工具
 
-- **Claude Code（Anthropic 的 Claude Opus）** 按照作者的提示编写代码，从 OpenStreetMap 和 SRTM 构建数据，并测试应用。每条提示和 AI 所做的工作都记录在 [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md)（截至 12 月 6 日提交）和 [docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md)（12 月 7 日），提示原文在 [docs/prompts/](docs/prompts/)。
+- **Claude Code（Anthropic 的 Claude Opus）** 按照作者的提示编写代码，从 OpenStreetMap 和 SRTM 构建数据，并测试应用。每条提示和 AI 所做的工作都记录在 [docs/AI_COLLABORATION_LOG.md](docs/AI_COLLABORATION_LOG.md)（截至 12 月 6 日提交）和 [docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](docs/AI_COLLABORATION_LOG_AFTER_SUBMISSION.md)（12 月 7 日起），提示原文在 [docs/prompts/](docs/prompts/)。
 - 数据来源及所有交通数据决定：[docs/SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md)。
 
 ## 真实用户反馈
@@ -133,5 +147,15 @@ npm run dev      # 开发
 npm run build    # 生产构建，输出到 dist/（把 dist/ 上传到任意静态主机）
 npm test         # 单元测试
 ```
+
+安卓应用（需要 JDK 21 和带 platform 37 的 Android SDK）：
+
+```
+npm run android                           # 构建网页并复制到 android/
+cd android && ./gradlew assembleRelease   # 输出 app/build/outputs/apk/release/app-release-unsigned.apk
+apksigner sign --ks <你的密钥> --out cuhksz-wayfinder.apk app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+签名密钥不放进 git。以后每个版本都必须用同一把密钥签名，否则安卓无法覆盖安装旧版本。
 
 地图数据 © OpenStreetMap 贡献者、Overture Maps Foundation（ODbL）。OpenStreetMap 未收录的校园周边建筑：EABD（Shi 等，2023，CC BY 4.0）。OpenStreetMap 未标注的建筑高度：CNBH-10m（Wu 等，2023，CC BY 4.0）。校园周边土地覆盖：© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium（CC BY 4.0）。高程：SRTM（NASA/USGS）。

@@ -1,6 +1,6 @@
 # AI Collaboration Log after the submission: CUHK-SZ Wayfinder
 
-Work done on 7 December 2026, after the project was submitted to the 2026 AI Vibe Coding Competition on 6 December (the submitted version is commit `40d7f11`, pushed at 23:32 on 6 December). The log of the work up to the submission is [AI_COLLABORATION_LOG.md](AI_COLLABORATION_LOG.md). The same rules apply: prompts are kept **verbatim** in [docs/prompts/](prompts/), and this log records only what actually happened.
+Work done from 7 December 2026, after the project was submitted to the 2026 AI Vibe Coding Competition on 6 December (the submitted version is commit `40d7f11`, pushed at 23:32 on 6 December). The log of the work up to the submission is [AI_COLLABORATION_LOG.md](AI_COLLABORATION_LOG.md). The same rules apply: prompts are kept **verbatim** in [docs/prompts/](prompts/), and this log records only what actually happened.
 
 **AI tool:** Claude Code (Anthropic), model Claude Opus 5.5, running in the VS Code extension on the developer's Windows laptop.
 
@@ -123,3 +123,32 @@ Verbatim, with how the AI read it: the "Follow-up" section of [prompts/18-white-
 How it was checked:
 - 208 unit tests. The new one checks that the share of tree-covered ground with a tree on the hills is less than half of the share on low ground; the build measures 15 % on the hills and 46 % on low ground.
 - `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Headless screenshots of the overview and of the hill behind the Research Complex show scattered trees on the hills.
+
+## Session 4: 2026-12-14 and 2026-12-15
+
+### Prompt 19: sound for the demo video, and an Android app to download
+Verbatim, with the AI's questions and how the AI read it: [prompts/19-sound-and-android-app.md](prompts/19-sound-and-android-app.md).
+
+- **The owner asked:** on 14 December, for a short demo video of the app for their portfolio, then for it to be cut to 10-15 seconds. On 15 December: "Please make the video demo have some sound and background music that suits the video. Then I want you to make a downloadable apk file on the web for users to download and use. Once you are done then you can push to git. Any questions?"
+- **The AI asked three questions, and the owner chose the recommended option each time:** install Java and the Android tools on the laptop and build there; publish the APK as a GitHub Release with a download button in the web app; and music composed in code.
+- **While the AI was working, the owner added:** "https://github.com/Michalentz/CUHKSZ-Wayfinder just to add this is the github link now".
+
+### The demo video and its sound (done by the AI; the video is kept outside the repository)
+
+- **Recording.** The built app ran in headless Edge on the laptop's graphics card and was recorded frame by frame at 60 frames a second: the page's clock, timers, animation frames and CSS animations were stepped by hand, so every frame is exactly 1/60 s after the last. The demo clock was set to 11:50 and 17:05 on Monday 14 December. Five scenes: the campus in 3D, searching for the library, following a simulated Line 2 bus, walking and bus directions, and "Play the day" into night. Only a pointer, a click ripple and short captions were drawn over the app. The app's notice that bus positions are simulated shows in the bus scene. There are two cuts, of 29 s and 13.35 s. The short one runs at double speed, except for the camera flights.
+- **Sound.** An original track made in code with Python, NumPy and SciPy: about 108 beats a minute in D major, with soft chords, a plucked arpeggio with an echo, bass and light drums that drop out for the night scene. Clicks, key ticks and whooshes are placed on the frames where the video shows a click, a key or a camera flight. The track loops seamlessly with the picture. The AI cannot listen, so it checked the sound from a waveform and a spectrogram: the sounds line up with the video, and the peak is about −5 dBFS, with no clipping.
+
+Problem found by the AI's own checks and fixed:
+- **A jerky zoom.** A scan of the video for jumps found ten steps 0.1 s apart while the view zoomed in on the bus. The map control zooms a fixed 5 % for each mouse-wheel event, however small. For the recording only, the recorder gave the page it loaded a smaller step for each event, so the zoom is smooth. The app itself was not changed.
+
+### Android app (done by the AI)
+
+- **Tools (installed in the owner's user folder, with no admin rights):** the Microsoft Build of OpenJDK 21, checked against its published SHA-256, and Google's Android command-line tools, checked against their SHA-1, with Android platform 37 and build tools 37.0.0. Installing them accepted Google's Android SDK licence. Google has replaced `sdkmanager` with a new `android` command, which the AI used.
+- **The app (D44).** Capacitor 9.2 puts the same built web app inside the APK and shows it in Android's WebView, so it works offline and sends nothing anywhere. "My location" asks for Android's location permission only when tapped, and the position stays on the phone. The APK is version 1.0.0, for Android 8.0 and newer, 2.1 MB, and asks only for internet and location. The icon and launch screen use the website's pin. The AI's choices are P19-1 to P19-6 in `docs/SOURCE_AUDIT.md`.
+- **Signing.** A new release key, kept by the owner outside the repository. Gradle builds the APK unsigned and `apksigner` signs it, so no key or password is written into the Android project.
+- **Download button.** The About panel of the web app has an "Android app" card with **Download the APK** (安卓应用, 下载 APK), linking to the file in the newest GitHub Release. It is hidden inside the Android app.
+- **The renamed repository.** The local copy still pointed at the old name, CUHK-VR; its address was changed to CUHKSZ-Wayfinder (the old one redirects). GitHub had one commit the local copy did not: the owner's "Correction", which removed the "Session 3" heading from the main log. The split of the log had already moved that heading here, so the AI replayed its six unpushed commits on top of the owner's commit, and the files came out exactly as before.
+
+How it was checked:
+- 208 unit tests pass. `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors. Headless screenshots of the About panel on a laptop in English and on a phone in Chinese show the card and the right link, with no console errors.
+- The APK: `apksigner` verifies the signature (schemes v2 and v3), `aapt2` shows the package name, version, minimum Android version and the three permissions, and the listing shows the web app's files inside. **The APK was not run on a phone or an emulator,** because the laptop has neither.

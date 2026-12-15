@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CUHK-SZ Wayfinder</string>
+    <string name="title_activity_main">CUHK-SZ Wayfinder</string>
+    <string name="package_name">app.cuhkszwayfinder</string>
+    <string name="custom_url_scheme">app.cuhkszwayfinder</string>
+</resources>
