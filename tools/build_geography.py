@@ -20,7 +20,7 @@ Scope rules (docs/SOURCE_AUDIT.md, decision D3):
 import json, math, pathlib, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from osm_corrections import apply as apply_corrections, check_all_applied  # noqa: E402
+from osm_corrections import PAVED_WAYS, apply as apply_corrections, check_all_applied, paved_areas  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CAMPUS = json.loads((ROOT / 'data-raw/osm/osm_campus_features_2026-12-04.json').read_text(encoding='utf-8'))
@@ -194,7 +194,7 @@ PATH_WIDTH = {'footway': 2.4, 'pedestrian': 4.0, 'steps': 2.0, 'path': 1.8, 'cyc
 paths = []
 for e in campus_els:
     t = e.get('tags', {})
-    if e['type'] != 'way' or t.get('highway') not in PATH_WIDTH:
+    if e['type'] != 'way' or t.get('highway') not in PATH_WIDTH or e['id'] in PAVED_WAYS:
         continue
     for run in clip_polyline([to_local(p['lat'], p['lon']) for p in e['geometry']]):
         paths.append({'osmId': f"way/{e['id']}", 'kind': t['highway'], 'width': PATH_WIDTH[t['highway']],
@@ -219,6 +219,39 @@ for e in campus_els:
     cx = sum(p[0] for p in poly) / len(poly); cz = sum(p[1] for p in poly) / len(poly)
     if len(poly) >= 3 and inside_campus(cx, cz, 0):
         areas.append({'osmId': f"way/{e['id']}", 'kind': kind, 'name': t.get('name'), 'polygon': poly})
+
+
+def convex_hull(pts):
+    pts = sorted(set(pts))
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0: lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0: upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+# Owner-reported paved areas (owner_corrections.json, D47): the hull of the mapped ways' nodes,
+# drawn instead of those ways. A carving sits at the middle of the hull, as large as fits with a
+# margin, its top towards the top of the steps (incline=down runs from the top of a way).
+for a, ways in paved_areas(campus_els):
+    poly = convex_hull([to_local(p['lat'], p['lon']) for w in ways for p in w['geometry']])
+    area = {'osmId': '+'.join(f"way/{w['id']}" for w in ways), 'kind': 'paved', 'name': None, 'polygon': poly,
+            'source': a['source']}
+    if a.get('carving'):
+        n = len(poly)
+        cx = sum(p[0] for p in poly) / n; cz = sum(p[1] for p in poly) / n
+        inner = min(dist_to_poly_edge(cx, cz, poly), 99)
+        steps = next((w for w in ways if w.get('tags', {}).get('highway') == 'steps'), ways[0])
+        top, foot = to_local(steps['geometry'][0]['lat'], steps['geometry'][0]['lon']), to_local(steps['geometry'][-1]['lat'], steps['geometry'][-1]['lon'])
+        if steps.get('tags', {}).get('incline') == 'up': top, foot = foot, top
+        ux, uz = top[0] - foot[0], top[1] - foot[1]; ul = math.hypot(ux, uz)
+        area['carving'] = {'kind': a['carving'], 'centre': [round(cx, 2), round(cz, 2)], 'diameterM': round(inner * 2 * 0.6, 1),
+                           'up': [round(ux / ul, 3), round(uz / ul, 3)]}
+    areas.append(area)
 
 # ---------- gates & entrances ----------
 gates = []

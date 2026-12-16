@@ -9,6 +9,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CORRECTIONS = json.loads((ROOT / 'data-raw/osm/owner_corrections.json').read_text(encoding='utf-8'))
 _CUTS = {c['way']: c for c in CORRECTIONS['removeSegments']}
 _applied = set()
+# Areas the owner reports as paved where OSM maps only lines across them (drawn by the 3D map only)
+PAVED_AREAS = CORRECTIONS.get('pavedAreas', [])
+PAVED_WAYS = {w for a in PAVED_AREAS for w in a['ways']}
 
 
 def apply(elements):
@@ -38,6 +41,15 @@ def apply(elements):
                 continue
         out.append(e)
     return out
+
+
+def paved_areas(elements):
+    """Each owner-reported paved area with its ways' elements; the build stops if one is missing."""
+    ways = {e['id']: e for e in elements if e['type'] == 'way' and e['id'] in PAVED_WAYS}
+    missing = sorted(PAVED_WAYS - set(ways))
+    if missing:
+        raise SystemExit(f'owner paved areas: way(s) not found: {missing}')
+    return [(a, [ways[w] for w in a['ways']]) for a in PAVED_AREAS]
 
 
 def check_all_applied():

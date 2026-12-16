@@ -5,6 +5,7 @@ import { hasPublishedTimes, departuresOn, TEMPLATES } from './busSimulation';
 import { campusEpoch } from './campusTime';
 import { searchPlaces } from './places';
 import { accessesOf, planTrip, PLAN } from './tripPlanner';
+import { clockReplanDue } from './routeView';
 import { bearing, compassOf, turnOf, walkSteps } from './walkDirections';
 import { toblerFactor, WALK } from './walkGraph';
 import type { XZ } from '../types/geography';
@@ -210,6 +211,16 @@ describe('trip planning with the shuttles', () => {
     const p = planTrip(walkGraph, place('b:teaching-a'), place('b:teaching-a'), TUESDAY_10);
     expect(p.walk).toBeNull();
     expect(p.buses).toEqual([]);
+  });
+
+  it('during navigation, follows the clock while walking or once the chosen bus has gone, not while waiting for it (Prompt 21)', () => {
+    const b = plan.buses[0];
+    expect(clockReplanDue(plan, -1, TUESDAY_10)).toBe(true);
+    expect(clockReplanDue(plan, 0, b.boardAt - 30_000)).toBe(false);
+    expect(clockReplanDue(plan, 0, b.boardAt)).toBe(false);
+    expect(clockReplanDue(plan, 0, b.boardAt + 1000)).toBe(true);
+    // an option that is no longer in the plan counts as walking
+    expect(clockReplanDue(plan, plan.buses.length, TUESDAY_10)).toBe(true);
   });
 
   it('is deterministic', () => {

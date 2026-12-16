@@ -21,7 +21,7 @@ The campus is spread over three areas on a hillside, linked by University Drive 
 - **Shuttle buses** (Lines 1, 1-Support, 2 and 3) simulated from the published timetables. Bus positions are simulated using published schedules and estimated journey durations. They are not live GPS locations.
 - **Search** buildings in English or Chinese.
 - **Directions:** walking routes on mapped paths, and bus options using real published departure times.
-- **My location and turn-by-turn navigation:** follows your position, shows the next turn at the top of the screen, and tells you when you seem to be on a (simulated) bus. Your position stays on your device.
+- **My location and turn-by-turn navigation:** follows your position, shows the next turn at the top of the screen, lets you switch between walking and the buses going your way as you go, and tells you when you seem to be on a (simulated) bus. Your position stays on your device.
 - **Scenery:** the hills, roads, lakes, parks and woods round the campus, and the real buildings round it as pale blocks (mapped footprints, with mapped or estimated heights), with cars passing, fading into cloud at the edge of the map. The water, parks and trees follow an open land-cover map (ESA WorldCover); open land with no mapped building is drawn as park. Campus buildings that OpenStreetMap maps in sections of different heights are drawn that way.
 - **A living campus:** a breeze that moves the trees, grass, flowers and cloud, falling leaves, butterflies by day and fireflies at night, and the sun and moon drawn where they really are for the time shown (the moon in its real phase). The wind is illustrative, not weather data.
 - Works on laptops, iPads and phones, in English and Chinese.
@@ -56,7 +56,7 @@ Real feedback only.
 
 ## Improvements made
 
-Improvements from the owner's own testing on campus (full details in the collaboration log): bus stops moved to where they really are (School of Music, Research Complex, Zhang Ling Bin Building), a road that doesn't exist removed, Line 3's route corrected, the East Gate added, the hills round the campus, an option to hide route lines, the track and field ground, turn-by-turn navigation, and the land round the campus shown as its real water, parks and trees instead of cloud.
+Improvements from the owner's own testing on campus (full details in the collaboration log): bus stops moved to where they really are (School of Music, Research Complex, Zhang Ling Bin Building, Teaching Complex), a road that doesn't exist removed, Line 3's route corrected, the East Gate added, the hills round the campus, an option to hide route lines, the track and field ground, turn-by-turn navigation, the land round the campus shown as its real water, parks and trees instead of cloud, and the paved slope by Liwen Hall with its carving.
 
 ## Run it yourself
 

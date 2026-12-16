@@ -196,3 +196,46 @@ How it was checked:
 - The first and last frames of all four files: the opening shot and the name.
 - The last 10 ms of each soundtrack are below −80 dBFS.
 - A scan for jumps finds only the same panel and dialog changes as before.
+
+## Session 5: 2026-12-16
+
+### Prompt 21: buses going your way during navigation, the Teaching Complex stop, and the paved slope by Liwen Hall
+Verbatim, with how the AI read it: [prompts/21-navigation-buses-stop-and-plaza.md](prompts/21-navigation-buses-stop-and-plaza.md).
+
+- **The owner asked:** "I want you to show busses that are also travelling the same direction so the user can also choose when they are in the menu after they press start navigation".
+- **While the AI was working, the owner added,** with a marked screenshot: "once you are done with that, theres a slight adjustment. The teaching complex station should be in the position where i marked". Then: "Once all of this is done, push to git".
+- **Before the push, the owner added,** with a screenshot: "one last thing before you push to git, this pathway is filled, not zip zagged and theres the CUHK logo on the ground carved". The owner also gave the repository's address, which is this checkout's `origin`.
+- The AI asked no questions.
+
+### Buses going your way (done by the AI)
+
+- **The navigation panel** has a new row, "Buses going your way" (同方向的校巴). It shows **Walk**, then the same bus options as "Ways to go" in the Directions panel (D27). Each card gives the line, the time at the stop, the stop and the arrival time, and the fastest is tagged. Picking a card changes the route being followed at once and leaves the camera as it is. Lines running now with no published times, such as Line 3, are dashed cards that read "Running · no times" and cannot be picked. The row is hidden on the bus and on arrival (D45).
+- **Following the clock.** The Directions panel, which planned the trip again every 30 s, is closed during navigation. The navigation view now does this itself: every 30 s while walking, and once a chosen bus has left its stop, but not while you are going to a chosen bus or waiting for it (`clockReplanDue` in `src/services/routeView.ts`, with a unit test).
+- **No new transport data.** The options come from the trip planner that was already there.
+
+### The Teaching Complex stop (done by the AI)
+
+- The stop's anchor in `data-raw/routes/owner_route_map_2026-12-04.json` moved to the point the owner marked: just past the bend at the Teaching Complex's east corner, towards the East Gate, about 75 m along the road from where it was. `tools/build_routes.py` rebuilt the stops. A programmatic comparison showed that only the two Teaching Complex platforms changed (D46).
+
+### The paved slope and its carving (done by the AI)
+
+- **What OSM maps there:** a zig-zag wheelchair ramp (way 732726584) with a straight flight of steps (way 1551981934) through its corners. Both were drawn as thin paths on grass.
+- **The change:** a new kind of owner correction, `pavedAreas` in `data-raw/osm/owner_corrections.json`, read by `tools/osm_corrections.py` and `tools/build_geography.py`. The map now draws the convex hull of the ramp's and the steps' points as one paved area, and no longer draws the two as paths. The paving follows the slope inside the area, not only along its edge (D47).
+- **Walking directions are unchanged.** They still follow the ramp and the steps as OSM maps them (D25). The later build steps were re-run: the walking network came out identical, and the building and scenery outputs differed only in their dates, so those files were left as committed.
+- **The carving:** a medallion 14.6 m across in the middle of the paved area, drawn on a canvas at start-up. It reads "CUHK" and "SHENZHEN", with "THE CHINESE UNIVERSITY OF HONG KONG" and "香港中文大學（深圳）" round the band, cut into the paving. It is the university's name, not a copy of its emblem artwork. Its place, size and lettering are the AI's (§7.9, P21-5). It is never selectable or searchable.
+
+Problems found by the AI's own checks and fixed:
+- **A class that does nothing.** The dashed outline of the untimed cards first used `ring-dashed`, which is not a Tailwind class. It became a dashed border.
+- **Overlapping inscriptions.** At first the English inscription was longer than half the ring and ran into the Chinese one on both sides. Each now shrinks to fit its half of the ring, with a small diamond in each gap.
+
+How it was checked:
+- **Navigation, demo time 10:00 on Tuesday 15 December**, from a demo location near the colleges to the University Library, on a laptop (1280 × 800) and a phone (390 × 844). The row showed:
+  - Walk, arriving 10:25;
+  - Line 2 from College at 10:04, arriving 10:10 (chosen, fastest);
+  - Line 1 from College at 10:06, arriving 10:17;
+  - Line 3 as running with no times.
+
+  Picking Walk changed the banner to the walking route. The row scrolls sideways on the phone. No console errors.
+- **The same in Chinese** on the laptop. The script could not find the language switch in the phone layout, so Chinese was checked only at laptop size.
+- **Screenshots of the map:** the Teaching Complex stop on the stretch past the bend, and the paved area at 11:00, 15:30 and 19:30. Enlarged, the carving reads the right way round, upright looking up the steps.
+- **Tests and builds:** 211 unit tests pass, including new ones for the paved area, the walking network and the re-planning rule. `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors.

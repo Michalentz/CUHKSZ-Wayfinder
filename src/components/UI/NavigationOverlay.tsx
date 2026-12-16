@@ -10,7 +10,8 @@ import { distanceToCampus, lengthOf, MY_LOCATION_ID, nearestPlace, onCampus, pro
 import { geography } from '../../data/geography';
 import { fallBackToPreview, navCamera, replacedStart, stopNavigation } from '../../services/navigationMode';
 import type { BusMatch } from '../../services/onBus';
-import { chosenOption, routeLegs } from '../../services/routeView';
+import { appNow } from '../../services/appClock';
+import { chosenOption, clockReplanDue, routeLegs } from '../../services/routeView';
 import type { TripPlan } from '../../services/tripPlanner';
 import { bearing, walkSteps } from '../../services/walkDirections';
 import { useAppStore, type Language } from '../../state/useAppStore';
@@ -137,6 +138,85 @@ function previewItems(plan: TripPlan, choice: number, destination: string, t: St
   ];
 }
 
+function WalkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-violet-600" fill="currentColor" aria-hidden>
+      <circle cx="13" cy="4" r="2" /><path d="M10.5 8.5 8 20h2.2l1.6-7 2.2 2.2V20h2v-6l-2.2-2.3.7-3.2A6 6 0 0 0 19 11V9a4 4 0 0 1-3.4-1.9l-1-1.6A2 2 0 0 0 12.9 5.5L8 7.5V12h2V8.9z" />
+    </svg>
+  );
+}
+
+/**
+ * The ways to go while navigating (owner, Prompt 21, D45): walking, and the buses going the same
+ * way, which are the trip planner's bus options, as under "Ways to go". A tap changes the guidance
+ * and the camera keeps following. Lines that run now but publish no times are shown too; they
+ * cannot be chosen, because there is no time to guide you to.
+ */
+function NavWays({ plan, choice, t, lang }: { plan: TripPlan; choice: number; t: Strings; lang: Language }) {
+  if (!plan.walk) return null;
+  const walkArrive = plan.at + plan.walk.seconds * 1000;
+  const fastest = Math.min(walkArrive, ...plan.buses.map((b) => b.arriveAt));
+  const pick = (k: number) => {
+    if (k === choice) return;
+    const s = useAppStore.getState();
+    s.chooseRoute(k, { keepView: true });
+    s.setNav({ navStep: 0 });
+  };
+  const chip = (on: boolean) =>
+    `flex min-w-[7.5rem] max-w-[15rem] shrink-0 flex-col items-start gap-0.5 rounded-xl px-2.5 py-1.5 text-left transition ${on ? 'bg-white shadow-sm ring-2 ring-brand' : 'bg-white/60 ring-1 ring-black/10 hover:bg-white'}`;
+  const tag = <span className="rounded-full bg-emerald-100 px-1.5 text-[10px] font-semibold text-emerald-800">{t.fastest}</span>;
+  const stopName = (id: keyof typeof STOPS) => (lang === 'zh' ? STOPS[id].nameZh : STOPS[id].nameEn);
+  return (
+    <div className="mt-2">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft">{t.navWays}</p>
+      {plan.buses.length === 0 && <p className="text-xs leading-snug text-ink-soft">{t.walkingQuicker}</p>}
+      {(plan.buses.length > 0 || plan.untimed.length > 0) && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-0.5 pb-1">
+          {plan.buses.length > 0 && (
+            <div role="radiogroup" aria-label={t.navWays} className="flex gap-1.5">
+              <button type="button" role="radio" aria-checked={choice === -1} onClick={() => pick(-1)} className={chip(choice === -1)}>
+                <span className="flex items-center gap-1.5 text-sm font-bold text-ink"><WalkIcon />{t.walk}{walkArrive <= fastest && tag}</span>
+                <span className="text-[11px] text-ink-soft tabular-nums">{t.arriveAt(hm(walkArrive))}</span>
+              </button>
+              {plan.buses.map((b, k) => {
+                const stop = platformName(b.board.platform, lang);
+                return (
+                  <button
+                    key={b.lineId}
+                    type="button"
+                    role="radio"
+                    aria-checked={choice === k}
+                    aria-label={t.navBusChoice(lineName(b.lineId, lang), stop, hm(b.boardAt), hm(b.arriveAt))}
+                    onClick={() => pick(k)}
+                    className={chip(choice === k)}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <LineBadge line={LINES[b.lineId]} />
+                      <span className="text-sm font-bold text-ink tabular-nums">{hm(b.boardAt)}</span>
+                      {b.arriveAt <= fastest && b.arriveAt < walkArrive && tag}
+                      {b.disputed && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-900">!</span>}
+                    </span>
+                    <span className="block max-w-full truncate text-[11px] text-ink-soft">{stop} · {t.arriveAt(hm(b.arriveAt))}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {plan.untimed.map((u) => (
+            <div key={u.lineId} title={t.untimedLine(lineName(u.lineId, lang), stopName(u.board), stopName(u.alight))} className="flex shrink-0 flex-col items-start justify-center gap-0.5 rounded-xl border border-dashed border-black/20 px-2.5 py-1.5">
+              <span className="flex items-center gap-1.5" aria-hidden>
+                <LineBadge line={LINES[u.lineId]} />
+                <span className="text-[11px] text-ink-soft">{t.navUntimed}</span>
+              </span>
+              <span className="sr-only">{t.untimedLine(lineName(u.lineId, lang), stopName(u.board), stopName(u.alight))}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const TONE: Record<Banner['tone'], string> = {
   go: 'bg-emerald-800',
   bus: 'bg-[#3b3f8f]',
@@ -169,11 +249,18 @@ function Navigation() {
   const toId = useAppStore((s) => s.routeToId);
   const setNav = useAppStore((s) => s.setNav);
   const now = useCampusNow(1000);
+  const tick = useCampusNow(30_000);
   const [walking, setWalking] = useState(demoWalking());
   // the demo walk stops by itself at the end of the route
   useEffect(() => setWalking(demoWalking()), [now, fix]);
   const destination = endName(toId, t, lang);
   const live = fromId === MY_LOCATION_ID;
+
+  // the buses going your way move on with the clock (the directions panel is closed while navigating)
+  useEffect(() => {
+    const s = useAppStore.getState();
+    if (s.routePlan && !s.onBus && clockReplanDue(s.routePlan, s.routeChoice, appNow())) s.refreshRoute();
+  }, [tick]);
 
   // the position will not come: show the preview from the chosen start instead (a refusal has
   // already taken "my location" off the route, so this does not wait for it)
@@ -283,6 +370,7 @@ function Navigation() {
               {done ? t.navDone : t.navExit}
             </button>
           </div>
+          {plan && !onBus && !done && <NavWays plan={plan} choice={choice} t={t} lang={lang} />}
           {!live && items.length > 1 && (
             <div className="mt-2 flex gap-2">
               <button type="button" disabled={k === 0} onClick={() => setNav({ navStep: k - 1 })} className="flex-1 rounded-xl bg-white py-2 text-sm font-semibold text-ink ring-1 ring-black/10 disabled:opacity-40">{t.navBack}</button>

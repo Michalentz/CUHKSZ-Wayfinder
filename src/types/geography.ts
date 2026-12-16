@@ -41,11 +41,16 @@ export interface PathFeature {
 }
 
 export interface AreaFeature {
+  /** OSM way, or for an owner-reported paved area its ways joined by "+" */
   osmId: string;
-  /** water | grass | garden | parking | sports_centre | pitch:<sport> */
+  /** water | grass | garden | parking | sports_centre | pitch:<sport> | paved (owner, D47) */
   kind: string;
   name?: string | null;
   polygon: XZ[];
+  /** where an owner-reported area comes from (data-raw/osm/owner_corrections.json) */
+  source?: string;
+  /** a carving in the paving (D47): drawn only, never selectable */
+  carving?: { kind: 'university-logo'; centre: XZ; diameterM: number; up: XZ };
 }
 
 export interface GateFeature {

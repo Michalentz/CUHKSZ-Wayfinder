@@ -58,3 +58,13 @@ export function routeViewPoints(plan: TripPlan, choice: number): ViewPoint[] {
   const box: XZ[] = [[x0 - mx, z0 - mz], [x1 + mx, z0 - mz], [x1 + mx, z1 + mz], [x0 - mx, z1 + mz]];
   return [...pts, ...box].map(([x, z]) => [x, terrain.heightAt(x, z), z] as ViewPoint);
 }
+
+/**
+ * During navigation the choice of buses follows the clock (owner, Prompt 21): plan again while
+ * walking, and once a chosen bus has left its stop, but not while you are on your way to a chosen
+ * bus or waiting for it, so its departure does not change under you.
+ */
+export function clockReplanDue(plan: TripPlan, choice: number, now: number): boolean {
+  const bus = chosenOption(plan, choice);
+  return !bus || bus.boardAt < now;
+}

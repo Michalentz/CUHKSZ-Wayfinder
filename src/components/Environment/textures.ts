@@ -148,6 +148,98 @@ export const pavingTexture = () =>
     });
   });
 
+/**
+ * The university's name carved into the paving between Liwen Hall and the Teaching Complex
+ * (owner, Prompt 21, D47), drawn as an engraved medallion: the shapes are cut in, dark along the
+ * top-left inner edge and lit along the bottom-right lip. Illustrative: the medallion carries the
+ * name, not the university's emblem artwork (SOURCE_AUDIT §7.9, P21-5). Transparent outside it.
+ */
+export const carvingTexture = () =>
+  cached('carving', () => {
+    const S = 1024;
+    const mask = document.createElement('canvas');
+    mask.width = mask.height = S;
+    const m = mask.getContext('2d')!;
+    const c = S / 2;
+    m.fillStyle = m.strokeStyle = '#fff';
+    m.textAlign = 'center';
+    m.textBaseline = 'middle';
+    const ring = (r: number, w: number) => {
+      m.lineWidth = w;
+      m.beginPath();
+      m.arc(c, c, r, 0, Math.PI * 2);
+      m.stroke();
+    };
+    /**
+     * Text along a circle of radius r, centred on the top (top) or the bottom, upright either way,
+     * in the largest size up to `px` that keeps it within `maxAngle` radians. Returns the angle it spans.
+     */
+    const arcText = (text: string, r: number, px: number, family: string, top: boolean, spacing: number, maxAngle: number) => {
+      const chars = [...text];
+      let widths: number[] = [];
+      let total = Infinity;
+      for (; px > 8 && total / r > maxAngle; px -= 2) {
+        m.font = `600 ${px}px ${family}`;
+        widths = chars.map((ch) => m.measureText(ch).width + spacing);
+        total = widths.reduce((a, b) => a + b, 0) - spacing;
+      }
+      let a = (top ? -Math.PI / 2 : Math.PI / 2) + ((top ? -1 : 1) * total) / 2 / r;
+      chars.forEach((ch, i) => {
+        const half = (widths[i] - spacing) / 2 / r;
+        const at = a + (top ? half : -half);
+        m.save();
+        m.translate(c + Math.cos(at) * r, c + Math.sin(at) * r);
+        m.rotate(top ? at + Math.PI / 2 : at - Math.PI / 2);
+        m.fillText(ch, 0, 0);
+        m.restore();
+        a += ((top ? 1 : -1) * widths[i]) / r;
+      });
+      return total / r;
+    };
+    ring(492, 14);
+    ring(462, 5);
+    ring(318, 5);
+    ring(296, 12);
+    const serif = 'Georgia, "Times New Roman", serif';
+    const en = arcText('THE CHINESE UNIVERSITY OF HONG KONG', 390, 56, serif, true, 5, Math.PI * 0.92);
+    const zh = arcText('香港中文大學（深圳）', 386, 64, '"Noto Serif CJK SC", "Songti SC", SimSun, serif', false, 14, Math.PI * 0.5);
+    // a small diamond in each gap between the two inscriptions
+    const gapMid = Math.PI / 2 + zh / 2 + (Math.PI - en / 2 - zh / 2) / 2;
+    for (const at of [gapMid, Math.PI - gapMid]) {
+      m.save();
+      m.translate(c + Math.cos(at) * 390, c + Math.sin(at) * 390);
+      m.rotate(at + Math.PI / 4);
+      m.fillRect(-12, -12, 24, 24);
+      m.restore();
+    }
+    m.font = '700 168px Georgia, "Times New Roman", serif';
+    m.fillText('CUHK', c, c - 34);
+    m.fillRect(c - 190, c + 66, 380, 7);
+    m.font = '600 54px Georgia, "Times New Roman", serif';
+    m.letterSpacing = '14px';
+    m.fillText('SHENZHEN', c + 7, c + 132);
+
+    const tinted = (colour: string) => {
+      const t = document.createElement('canvas');
+      t.width = t.height = S;
+      const g = t.getContext('2d')!;
+      g.drawImage(mask, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = colour;
+      g.fillRect(0, 0, S, S);
+      return t;
+    };
+    const d = 5;
+    const t = canvasTexture(S, S, (ctx) => {
+      ctx.drawImage(tinted('rgba(255,250,236,0.75)'), d, d); // lit lip below and right of each cut
+      ctx.drawImage(tinted('rgba(78,64,44,0.9)'), 0, 0); // the cut, in shadow
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.drawImage(tinted('rgba(150,134,108,0.95)'), d, d); // its floor, where the light reaches
+    });
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  });
+
 /** Gravel and membrane on flat roofs; a multiplier (one tile = 14 m). */
 export const roofTexture = () =>
   cached('roof', () => {

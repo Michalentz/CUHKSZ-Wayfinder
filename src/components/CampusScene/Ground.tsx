@@ -9,12 +9,15 @@ import { buildRibbons } from '../../utils/ribbon';
 import { env, envUniforms } from '../Environment/environment';
 import { offCampusColour } from './groundColour';
 import { TrackField } from './TrackField';
-import { asphaltTexture, grassTexture, pavingTexture, stripeTexture, waterNormalTexture } from '../Environment/textures';
+import { asphaltTexture, carvingTexture, grassTexture, pavingTexture, stripeTexture, waterNormalTexture } from '../Environment/textures';
+import type { AreaFeature, XZ } from '../../types/geography';
 
 const TERRAIN_RES = 8; // metres between terrain vertices
 /** world size (m) of one grass texture tile */
 const GRASS_TILE_M = 24;
 const STRIPE_TILE_M = 20;
+/** one paving texture tile, as on the paths */
+const PAVING_TILE_M = 2.4;
 const CAMPUS_GRASS = new THREE.Color('#acd48f');
 const CAMPUS_GRASS_ALT = new THREE.Color('#9fcd86');
 const EDGE_BLEND_M = 35;
@@ -98,6 +101,71 @@ export function areaGeometry(poly: [number, number][], lift: number, tile: numbe
   return geo;
 }
 
+/**
+ * A convex area that follows the ground inside it too, not only along its edge: rings of
+ * vertices from the edge (every 3 m or so) in to the middle. For the paved area of D47, which
+ * lies on a slope, so the carving on it sits on the same ground.
+ */
+export function convexAreaGeometry(poly: XZ[], lift: number, tile: number) {
+  const edge: XZ[] = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+    for (let k = 0; k < n; k++) edge.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  });
+  const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length;
+  const cz = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+  const rings = Math.max(1, Math.ceil(Math.max(...edge.map(([x, z]) => Math.hypot(x - cx, z - cz))) / 3));
+  const pts: XZ[] = [[cx, cz]];
+  for (let r = 1; r <= rings; r++) for (const [x, z] of edge) pts.push([cx + ((x - cx) * r) / rings, cz + ((z - cz) * r) / rings]);
+  const n = edge.length;
+  const at = (r: number, i: number) => (r === 0 ? 0 : 1 + (r - 1) * n + (i % n));
+  // wind the triangles so they face up (y), whichever way round the outline goes
+  const area2 = edge.reduce((s, [x, z], i) => s + x * edge[(i + 1) % n][1] - edge[(i + 1) % n][0] * z, 0);
+  const tri = (a: number, b: number, c: number) => (area2 < 0 ? [a, b, c] : [a, c, b]);
+  const index: number[] = [];
+  for (let i = 0; i < n; i++) index.push(...tri(0, at(1, i), at(1, i + 1)));
+  for (let r = 2; r <= rings; r++) {
+    for (let i = 0; i < n; i++) index.push(...tri(at(r - 1, i), at(r, i), at(r, i + 1)), ...tri(at(r - 1, i), at(r, i + 1), at(r - 1, i + 1)));
+  }
+  const positions = new Float32Array(pts.length * 3);
+  pts.forEach(([x, z], i) => positions.set([x, terrain.heightAt(x, z) + lift, z], i * 3));
+  const geo = new THREE.BufferGeometry();
+  const pos = new THREE.BufferAttribute(positions, 3);
+  geo.setAttribute('position', pos);
+  geo.setAttribute('uv', worldUv(pos, tile));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** The carving of D47: a square of the ground under it, its top towards `up`, textured with the medallion. */
+export function carvingGeometry(c: NonNullable<AreaFeature['carving']>, lift: number, segments = 24) {
+  const [ux, uz] = c.up;
+  const [rx, rz] = [-uz, ux]; // to the right of someone facing up the slope, seen from above
+  const D = c.diameterM;
+  const positions = new Float32Array((segments + 1) ** 2 * 3);
+  const uvs = new Float32Array((segments + 1) ** 2 * 2);
+  const index: number[] = [];
+  for (let j = 0; j <= segments; j++) {
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments, v = j / segments;
+      const a = (u - 0.5) * D, b = (v - 0.5) * D;
+      const x = c.centre[0] + rx * a + ux * b, z = c.centre[1] + rz * a + uz * b;
+      const k = j * (segments + 1) + i;
+      positions.set([x, terrain.heightAt(x, z) + lift, z], k * 3);
+      uvs.set([u, v], k * 2);
+      if (i < segments && j < segments) index.push(k, k + 1, k + segments + 1, k + 1, k + segments + 2, k + segments + 1); // facing up
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** A road texture with its own repeat (u across the road, v along it in metres). */
 export function roadMap(dashed: boolean) {
   const t = asphaltTexture(dashed).clone();
@@ -115,26 +183,36 @@ const isMajor = (r: { oneway: boolean; width: number }) => !r.oneway && r.width 
 
 export function Ground() {
   const terrainGeo = useTerrainGeometry();
-  const { majorGeo, minorGeo, pathGeo, areas } = useMemo(() => {
+  const { majorGeo, minorGeo, pathGeo, areas, paved } = useMemo(() => {
     const ribbon = (r: { points: [number, number][]; width: number }) => ({ points: r.points, width: r.width });
     const majorGeo = ribbonGeometry(geography.roads.filter(isMajor).map(ribbon), CONFIG.roadLift + 0.03);
     const minorGeo = ribbonGeometry(geography.roads.filter((r) => !isMajor(r)).map(ribbon), CONFIG.roadLift);
     const pathGeo = ribbonGeometry(geography.paths.map(ribbon), CONFIG.pathLift);
     const areas = geography.areas
-      .filter((a) => a.kind !== 'sports_centre' && !isTrack(a.kind))
+      .filter((a) => a.kind !== 'sports_centre' && a.kind !== 'paved' && !isTrack(a.kind))
       .map((a) => ({
         key: a.osmId,
         kind: a.kind,
         geo: areaGeometry(a.polygon, a.kind === 'water' ? 0.15 : 0.2, a.kind.startsWith('pitch:soccer') ? STRIPE_TILE_M : GRASS_TILE_M),
         color: AREA_COLOURS[a.kind] ?? (a.kind.startsWith('pitch:') ? AREA_COLOURS['pitch:generic'] : '#a5cf8a'),
       }));
-    return { majorGeo, minorGeo, pathGeo, areas };
+    // owner-reported paved areas (D47), at the height of the paths, with any carving just above
+    const paved = geography.areas
+      .filter((a) => a.kind === 'paved')
+      .map((a) => ({
+        key: a.osmId,
+        geo: convexAreaGeometry(a.polygon, CONFIG.pathLift, PAVING_TILE_M),
+        carving: a.carving ? carvingGeometry(a.carving, CONFIG.pathLift + 0.03) : null,
+      }));
+    return { majorGeo, minorGeo, pathGeo, areas, paved };
   }, []);
 
   const mats = useMemo(() => {
     const paving = pavingTexture().clone();
     paving.repeat.set(1, 1 / 2.4);
     paving.needsUpdate = true;
+    const plaza = pavingTexture().clone();
+    plaza.needsUpdate = true;
     const water = waterNormalTexture().clone();
     water.repeat.set(1 / 30, 1 / 30);
     water.needsUpdate = true;
@@ -144,6 +222,10 @@ export function Ground() {
       major: new THREE.MeshStandardMaterial({ ...flat, map: roadMap(true), roughness: 0.92, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
       minor: new THREE.MeshStandardMaterial({ ...flat, map: roadMap(false), roughness: 0.92, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       path: new THREE.MeshStandardMaterial({ ...flat, map: paving, color: '#f6ead0', roughness: 0.95, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+      plaza: new THREE.MeshStandardMaterial({ ...flat, map: plaza, color: '#f6ead0', roughness: 0.95, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+      carving: new THREE.MeshStandardMaterial({
+        ...flat, map: carvingTexture(), transparent: true, depthWrite: false, roughness: 0.95, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+      }),
       water: new THREE.MeshStandardMaterial({
         ...flat, color: '#6db7de', roughness: 0.12, metalness: 0.05, normalMap: water, normalScale: new THREE.Vector2(0.45, 0.45),
         emissive: new THREE.Color('#000000'), polygonOffsetFactor: -1, polygonOffsetUnits: -1,
@@ -173,6 +255,12 @@ export function Ground() {
       <mesh geometry={minorGeo} material={mats.minor} receiveShadow />
       <mesh geometry={majorGeo} material={mats.major} receiveShadow />
       <mesh geometry={pathGeo} material={mats.path} receiveShadow />
+      {paved.map((a) => (
+        <group key={a.key}>
+          <mesh geometry={a.geo} material={mats.plaza} receiveShadow />
+          {a.carving && <mesh geometry={a.carving} material={mats.carving} receiveShadow />}
+        </group>
+      ))}
       {TRACKS.map((a) => <TrackField key={a.osmId} polygon={a.polygon} />)}
     </group>
   );

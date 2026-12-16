@@ -84,7 +84,8 @@ interface AppState {
   setRouteEnd: (which: 'from' | 'to', placeId: string | null) => void;
   swapRouteEnds: () => void;
   clearRoute: () => void;
-  chooseRoute: (choice: RouteChoice) => void;
+  /** keepView: change the route but leave the camera (and following) as it is, as in navigation */
+  chooseRoute: (choice: RouteChoice, opts?: { keepView?: boolean }) => void;
   /** plan again at the current time (bus options move on with the clock); keeps the camera still */
   refreshRoute: () => void;
   setBrightness: (b: number) => void;
@@ -233,7 +234,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
   },
   clearRoute: () => set({ routeFromId: null, routeToId: null, routePlan: null, routeChoice: -1 }),
-  chooseRoute: (routeChoice) => {
+  chooseRoute: (routeChoice, opts = {}) => {
+    if (opts.keepView) return set({ routeChoice });
     const p = get().routePlan;
     set({ routeChoice, followBus: false, followMe: false });
     if (p) get().requestFit(routeViewPoints(p, routeChoice), { minDistance: 90 });
