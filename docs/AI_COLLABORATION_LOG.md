@@ -82,11 +82,6 @@ Problems found by the AI's own review of those screenshots, and fixed:
 - On phones, the three area labels overlapped at overview distance. Fixed with short labels ("Upper 上园") on narrow screens.
 - Ming Yuan's Chinese note was attached to Staff Residence 1. Fixed, and a test now checks that every English note has a Chinese one on the same building.
 
-Still open:
-- Owner confirmation of the three position-matched building names (SOURCE_AUDIT §7.1).
-- The red-dot stop map (D4). It is needed for exact stop positions in Milestone 3. Until it arrives, Milestone 3 will place each stop at the road point nearest its anchor building and mark it as provisional.
-- Frame rate on real phones and iPads is not measured yet. The headless check uses software rendering, so it shows correctness, not speed.
-
 ### Prompt 03: owner's reply to Milestone 2, with a route map
 Verbatim: [prompts/03-milestone-2-review-and-route-map.md](prompts/03-milestone-2-review-and-route-map.md). The AI's follow-up questions and the owner's answers are there too.
 
@@ -144,11 +139,6 @@ Problems found by the AI's own tests and screenshot review, and fixed:
 - **Label under a stop badge.** The "Lower Campus" label sat under a stop badge. Area labels now go at the point inside each campus furthest from its edges and from the stops.
 - **"Show on map" on portrait screens.** On an iPad it left most of the screen empty. It now uses the same turn-to-fit framing as the whole-campus view.
 
-Still open:
-- The owner should check `survey/route-interpretation.png`, especially the assumed Line 3 turnaround (TRANSPORT_DATA_VERIFICATION §7).
-- Conflict C12 (Student Centre going down), whether Line 1-Support still runs, and whether Line 3's "Staff Residence/College" is one stop or two.
-- Next-bus times at each stop, the animated buses and the simulation notice come in Milestone 4.
-
 ### Prompt 04: owner's reply to Milestone 3
 Verbatim, with the AI's follow-up questions and the owner's answers: [prompts/04-milestone-3-review.md](prompts/04-milestone-3-review.md).
 
@@ -202,6 +192,147 @@ Problems found and fixed during checking:
 
 Checked on laptop, iPad and phone sizes with the smoke script (`tools/screenshot.mjs`, which now also opens and follows a bus): no console errors. Tests: 102.
 
-Still open:
-- Questions 1–4 of Prompt 07 can still be answered at any time; each is one setting in `CONFIG.simulation`.
-- Milestone 5 (day and night lighting from the real time, passive animations), Milestone 6 (walking and shuttle routes), Milestone 7 (the offline assistant) and Milestone 8 (final testing and the bilingual README).
+## Session 2: 2026-12-05 to 2026-12-06
+
+### After Milestone 4: "run the current progress for me"
+Verbatim in [prompts/08-visual-quality-and-milestone-5.md](prompts/08-visual-quality-and-milestone-5.md). The AI started the preview build and opened it at a demo time, so that buses were running.
+
+### Prompt 08: textures, lighting and Milestone 5
+Verbatim, with how the AI read it: [prompts/08-visual-quality-and-milestone-5.md](prompts/08-visual-quality-and-milestone-5.md).
+
+- **The owner asked for** textures, clarity, base colours, shaders, proper shadows and lighting, and the next phase, which is Milestone 5: real-time day and night lighting and passive animations.
+- **The AI read it as one piece of work.** The new materials and lights had to work at every hour of the day, so the visual upgrade and Milestone 5 were built together.
+
+### Prompt 09: School of Music stops on one side
+Verbatim, with how the AI read it: [prompts/09-school-of-music-same-side.md](prompts/09-school-of-music-same-side.md).
+
+- **The owner's correction:** both stops should come before the road into the School of Music, not one on each side of it.
+- **The fix:** the two platforms now face each other across University Drive, 25 m before the gate road as seen going down, on the Upper Campus side. The route input's `"before"` rule takes a new `"side"` option, so the rule stays in the data. "Before" is read in the down direction, the timetable's order; that reading is the AI's and is a one-word change if wrong. Decision D22. The stop test was rewritten: both platforms must share one road point, stand under 12 m apart, and be within 40 m of the junction on its Upper Campus side.
+
+### Prompts 10 and 11: working hours and the cloud
+Verbatim: [prompts/08-visual-quality-and-milestone-5.md](prompts/08-visual-quality-and-milestone-5.md).
+
+- **Working hours (Prompt 10).** The AI worked until the usage limit, resumed once after the 12:10 reset, and stopped at 17:00 so that no work ran after the 17:10 reset. It saved the work as a work-in-progress commit, reported, and waited.
+- **The cloud (Prompt 11).** The AI pushed the project to the owner's private GitHub repository, with Milestone 5 on a branch `milestone-5`, and wrote `CLAUDE.md` and `HANDOFF.md` so that a cloud session could continue. Starting a cloud session from the editor failed, so the AI told the owner it has to be started from claude.ai/code. The owner's handoff prompt was pasted into the session on the computer, which carried on there.
+- **Answers and go-ahead.** At 17:21 the owner answered the open questions: no flags for now (D24), and the four Prompt 07 defaults are accepted (D20). The AI didn't take that as a go-ahead and asked; the owner replied "continue", then "I need you to continue till you finish".
+
+### Milestone 5: real-time lighting, materials and passive animations (done by the AI)
+
+- **Light from the real sky.** The sun and moon are computed with SunCalc at the campus coordinates from the campus clock, so every visitor sees the same sky at the same moment (D23). On 7 December 2026 the sun rises at 06:52, is highest at 12:16 (44.8° up) and sets at 17:40; tests check these against the campus position. One light casts the shadows: the sun by day, the moon at night when it is up.
+- **Sky and colours.** A sky dome shows a gradient that warms towards the sun, the sun, the moon with its real phase, and stars that fade in after dusk. The colours and light levels for each height of the sun are the AI's artistic choice (§7.3, M5-1): long soft shadows in the morning, bright light at noon, orange and pink at sunset, dark blue at night. Changes are eased, so the light never jumps.
+- **Materials.** Procedural textures, with no photos of the campus: grass, asphalt with a dashed centre line on the main two-way roads, paving on footpaths, roof gravel, striped pitches, and water with moving ripples that takes the sky's colour. Neutral tone mapping keeps the pastel base colours true.
+- **Buildings.** Facades with a window style for each kind of building (ribbon windows for teaching and research, curtain walls for the library and sports buildings, paired windows for colleges and residences), windows that light up one by one at dusk, walls slightly darker near the ground, parapets and rooftop plant boxes on flat roofs, a soft contact shadow round each building, and a slight colour variation between buildings.
+- **Night.** Street lamps switch on one by one as the sun sets, with pools of light on the ground and under the bus shelters; buses get headlights, tail lights and a beam on the road ahead. The lamp positions are decorative (M5-4).
+- **Passive animation.** Clouds drift on a ring outside the campus, so they never hide a building; trees sway, each in its own rhythm; water ripples; a small flock of birds crosses now and then by day. Reduced motion stops all of these but the buses, and follows the device's own setting until changed in the app. Flags were left out (D24).
+- **Clock and lighting control (top right).** A sun or moon icon with the campus time opens a panel with the campus time (Shenzhen, UTC+8), the device's own clock and time zone, the time of day, the sun's height, sunrise and sunset, a brightness slider, the lighting preview (morning, noon, sunset, night, with the note that buses and timetables stay on the real time), the reduced-motion switch, and the demo-time note when the clock was set by the link. English and Chinese. The button gets an amber ring while a preview is on.
+- **Credits.** SunCalc (BSD-2-Clause) is credited in the About panel and in SOURCE_AUDIT §8.
+
+Problems found by the AI's own checks and fixed:
+- **No visible shadows.** The shadow map was being drawn: the AI read it back from the GPU and compared frames with shadows on and off. But the sky's fill light washed the shadows out, and at whole-campus zoom they were also blurred. The daytime fill light was lowered, the sun raised, the shadows made stronger and their edges narrower. Building and tree shadows now show at every zoom.
+- **Muddy sunsets.** Orange light on green grass turned the campus brown. The fill light at sunset is now a cool lavender, so lit faces are warm and the shade is cool.
+- **Dark clouds at sunset.** Clouds were lit like solid objects and went grey-brown. They now take a glow from the sky's colour: peach at sunset, slate blue at night.
+- **Notices unreadable at night.** The footer's dark text vanished against the night sky, so it now has a light backing.
+- **A jump in the sky colours.** A test found a sudden change in the sun's colour at −8°; the night keyframes were corrected.
+- **Name hidden on phones.** The new clock button pushed the compass over the app name. The name now shortens instead.
+- **A removed shadow type.** three.js r187 no longer has soft PCF shadows and warned in the console; the scene uses PCF shadows with a blur radius instead.
+
+How it was checked:
+- 124 unit tests, including the new sun, moon and palette tests and the lamp and roof-unit placement tests. `npm run build` passes.
+- The smoke script at laptop, iPad and phone sizes at 12:20 and 21:00: no console errors. Extra screenshots at 08:20, 09:00, 10:30, 17:05, 17:25 and 21:00, of the sunset and night previews, and of the control panel in English and Chinese on a laptop and a phone. Reduced motion and brightness were checked in the browser, including that both are remembered.
+- The screenshots ran in a headless browser with software rendering. The scene uses one 2048-pixel shadow map (1024 on small screens), instancing for trees, lamps and roof units, and the existing monitor that lowers the resolution when frames are slow.
+
+### Prompt 12: back to the project
+Verbatim, with how the AI read it: [prompts/12-milestone-6.md](prompts/12-milestone-6.md).
+
+- **The owner's message:** the work in between was for a different project; continue with this one. The AI took that as Milestone 6 (walking and shuttle routes). Building search already existed.
+- **Branch.** Milestone 6 is on a new branch, `milestone-6`, made from `milestone-5`, which the owner has not merged yet. Nothing was pushed to `main`.
+
+### Milestone 6: walking and shuttle routes (done by the AI)
+
+- **A walking network from OpenStreetMap only** (D25). `tools/build_walk_network.py` turns the OSM footways, paths, steps, cycleways and campus roads into a network that joins only where OSM ways share a node, so no path is added by hand. Ways tagged `foot=no` are left out. Between the campus areas, University Drive itself is tagged `foot=no`, so walks follow its mapped pavements and crossings. The owner's correction D19 applies here too. The result is one connected network of 15.8 km over all three campus areas. Ten small pieces that join nothing else in OSM are left out rather than joined by guesswork.
+- **Routes by Dijkstra, timed by the terrain** (D26). Walking times use 4.5 km/h on the flat, slower uphill by Tobler's hiking function on the SRTM terrain, and slower on steps; every route also gives its length and how much it climbs and descends. Lengths run along the paths, never in a straight line. Buildings have no mapped entrances (G11), so a walk starts and ends at the nearest mapped stretch round the building; that short link is drawn dashed and called approximate. A trip plan takes a few milliseconds.
+- **Walk, or walk + shuttle + walk** (D27). For each line with published times, the planner tries every pair of stops, finds the next departure the walker can catch, and adds the simulation's estimated ride time. It shows up to three bus options next to walking, each with when to leave, the bus time (printed at the first stop, an estimate elsewhere) and the arrival time, and marks the fastest. Lines without published times are never given times; while they run, the panel says they also serve the trip. A bus option that relies on a stop the printed timetable does not list carries the C12/C13 warning. The simulation notice is shown with every bus option.
+- **Step-by-step directions.** Head south-west along the path, turn left along the campus road by Teaching B, cross University Drive, take the steps, arrive. Turns are announced only at junctions, with a nearby named building as a landmark. Tapping a step flies the camera there. English and Chinese.
+- **Directions panel** (left panel, or bottom sheet on phones). From and To fields search buildings, bus stops and the two named gates in English or Chinese, by alias, or word by word ("muse a"). Swap and clear buttons. The building and stop cards get "Directions" and "From here" buttons.
+- **Route on the map.** The walking part is violet with white dashes running in the walking direction (they stop with reduced motion), the bus part is in the line's colour, the unmapped links are dashed, and A and B pins mark the ends, with line badges where you get on and off. The camera frames the whole route beside the panel. Bus options are worked out again every 30 seconds as the clock moves on.
+
+Problems found by the AI's own checks and fixed:
+- **The route line was hidden under its own white outline**: transparent lines are drawn after opaque ones whatever their order. Both are now transparent, so the order holds.
+- **The camera kept following a bus** after a route was chosen. Choosing a route now stops following and closes any open card.
+- **The end pin was hidden under the University Library bus-stop marker.** The route pins now sit above the stop markers.
+- **The route was framed edge to edge**, so its ends touched the screen border. The camera now keeps a margin round the route.
+- **The walking line and the Line 1 line were both blue.** Walking is now violet, a colour no line uses.
+- **Lines without times were mentioned at 23:40**, when they do not run. They are now mentioned only during their printed service periods.
+- **"harmonia college a" found nothing**, because the official name is "Harmonia College Block A". The search now also matches word by word.
+- **Wording:** a walk that starts on a crossing read "Head east along the crossing" (now "Cross the road"), and the note about the unmapped link said "from the building" even when the walk starts at a bus stop (now neutral).
+
+How it was checked:
+- 143 unit tests, 19 of them new: the network is one piece and reaches all three areas, keeps the removed Shaw College road out and never uses University Drive's road surface; every place meets the network within 60 m; routes are never shorter than the straight line, run at a walking pace, are the same length both ways and take longer uphill; directions add up to the route; bus options use real departures only, in time order, and are the same every time for the same moment. `npm run build` passes.
+- The smoke script, extended with a Directions run, at laptop, iPad and phone sizes at 10:00: no console errors. Extra screenshots at 23:40 and in Chinese.
+
+### Prompt 13: my location, the scenery round the campus, and the East Gate
+Verbatim, with how the AI read it: [prompts/13-location-scenery-east-gate.md](prompts/13-location-scenery-east-gate.md).
+
+- **The owner asked for three things:** a location feature that knows where you are and points you to your destination; the terrain round the campus, "like the mountains and other roads", running into cloud where the information runs out; and the East Gate, "in between liwen hall and the conference complex but it is closer to the road". The owner linked the official campus map page.
+- **Midway, the owner wrote** "immediately continue once credits are back" / "continue, also update me on the progress". The AI kept going and posted short progress notes.
+
+### Milestone 6 additions: my location, scenery, East Gate (done by the AI)
+
+- **East Gate (D29).** The official map draws 东门 East Gate on the road east of Liwen Hall. OpenStreetMap has an unnamed gate at exactly that spot (wheelchair-accessible, on the campus edge by the road), so the AI named it in a new gate catalogue (`src/data/gates.ts`). It is a dark label on the map and a place in the directions search, in English and Chinese. The owner wrote "conference complex" where the official map shows Teaching Complex D next to the gate; that is recorded, not changed.
+- **Two other gates renamed (C15).** OSM calls two School of Music gates "North Gate" and "South Gate", but the official map's North Gate is on the Upper Campus. They are now "School of Music North Gate / South Gate", so a search for the North Gate cannot send anyone to the wrong campus.
+- **Scenery round the campus (D28).** New SRTM elevation every 75 m and a wider OpenStreetMap extract (roads, rivers, lakes, land use) about 3 km round the campus. `tools/build_surroundings.py` turns them into hills coloured by land use, plain grey roads, lakes and rivers. Everything fades into the sky's haze from about 1.6 km out, and a slow ring of low cloud marks the edge, like an unexplored part of a game map. Nothing outside the campus is selectable or routable, and no off-campus buildings are drawn. The campus ground is unchanged: the new terrain takes over only beyond the campus grid's edge, and a test checks that no campus height moved. The hills keep the campus's 1.15 exaggeration, so they are close to their real size rather than dramatic.
+- **My location (D30).** A location button in the top bar (on phones, at the end of the area row). The first tap asks the browser for the position (and, on iPhones, for the compass), shows a blue dot with the accuracy as a pale circle, and keeps it in view; a beam shows which way the phone faces. "My location" is the first choice in the From and To fields, and with the position known, choosing just a destination starts from it. A guidance card shows a big arrow (by the phone's compass when it has one, otherwise matching the map on screen), the next instruction and what follows, and the distance and time left. The route is planned again after every 10 m. More than 250 m from every mapped path there is no walking route; the app gives the straight-line distance and direction to the nearest gate, says that it is a straight line, and offers directions from that gate. The position never leaves the device; the app says so when location starts and in the About panel. `?loc=LAT,LON` sets a labelled demonstration position.
+
+Problems found by the AI's own checks and fixed:
+- **The compass never turned (an older bug, from Milestone 2).** It compared the heading with a starting value of "not a number", and every such comparison is false, so the needle always showed north up, even on phones, where the first view is turned 110° to fit the screen. Found because the new arrow pointed the wrong way in a phone screenshot. Fixed; the compass and the arrow now follow the map.
+- **The green "A" pin covered the blue dot** when a route started at "my location". The dot now marks the start on its own.
+- **The location button crowded the phone's top bar**, cutting the app name to "CUH…". On phones it moved to the end of the area row.
+- **East Gate counted as part of no campus area**, because it stands on the outline itself. Places on an outline now take the nearest area within 30 m.
+- **The view could not reach a position off campus**: it was held within 250 m of the campus. It may now roam 700 m out, into the scenery but not into the cloud.
+- **The first scenery colours were dark and olive** and competed with the campus; they were lightened, and the off-campus roads made plain grey.
+
+How it was checked:
+- 160 unit tests, 17 of them new: positions convert to the campus frame; the demo link accepts only points near the campus; a route from "my location" starts where the walker is and gets shorter as they walk towards the destination; far away there is no route, only the nearest gate (East Gate from the north-east); the arrow and compass maths; the campus ground is unchanged and meets the scenery without a step; the two elevation grids agree; no scenery road or river crosses the campus; every scenery road carries its OSM id; nothing over the campus is clouded; East Gate sits east of Liwen Hall and the Teaching Complex and between them north to south, and is found by "east gate" and "东门". `npm run build` passes.
+- The smoke script now also grants a simulated GPS position on the Lower Campus, taps the location button, picks a destination and checks that the route starts at "My location": no console errors at laptop, iPad and phone sizes. Extra screenshots: walking 40 m with the route re-planned, a demonstration position 1.1 km off campus, the scenery from above and from a low angle.
+
+### Prompt 14: the mountain, clouds, cars, turn-by-turn navigation and "on the bus"
+Verbatim, with how the AI read it: [prompts/14-mountain-clouds-cars-navigation.md](prompts/14-mountain-clouds-cars-navigation.md).
+
+- **The owner asked for:** a visible mountain where the official map draws one, in the empty land between the campus areas; scenery roads that join up properly; cloud over everything that is not road or mountain; cars passing now and then on the roads outside the campus; navigation "like in google maps" that follows your position; and the app saying when your position matches a bus. Three screenshots of the app at night showed the empty land and roads stopping short.
+- **While the AI worked, the owner added:** a switch to hide the bus route lines (on by default); the Research Complex stop moved in front of the building; the Zhang Ling Bin Building stop moved a bit closer to the building; a fuller description of the navigation ("the direction on top of the screen", "Any questions?"); a track and field ground; and "once you are done, continue with the navigation. Once that is done let me know".
+- **The AI's answer to "Any questions?"** was that nothing blocked the work, with the defaults it would use (listed in the prompt file). The owner did not change them.
+
+### Milestone 6 additions 2: mountain, clouds, cars, navigation, track (done by the AI)
+
+- **Route lines switch (D36).** "Route lines on the map" in the Shuttles panel, on by default. When it is off, a line picked in the panel is still drawn.
+- **Two stops moved (D31, D32).** Research Complex - University Sports Hall now stands at the middle of the Research Complex's frontage, about 100 m west; Zhang Ling Bin Building now stands opposite the wing nearest Teaching C, about 50 m south-west. Both platforms of each pair moved, and the bus paths were rebuilt.
+- **The mountain (D33).** No hill was invented. The measured hills are drawn up to 2.4 times taller above the campus base, starting 25 m from the campus and at full strength 250 m out, so the campus ground does not move. The hill in the empty land between the campus areas now rises about 237 m above the campus base instead of 99 m.
+- **Roads that join up (D33).** Scenery roads used to stop 12 m outside the campus outlines. They now reach the outline and carry on, up to 45 m along their own OSM way, to the campus road they meet. Bridges keep a deck and piers above the ground (and 6 m clear of a campus road below), roads into tunnels end at drawn tunnel mouths, and the named greenways and hill trail from OSM are drawn.
+- **The cloud (D33).** A sea of soft, drifting cloud covers the land round the campus, with clear lanes along the roads, a clearing round the campus, and the hills rising out of it. It is white by day and takes the colour of the haze at dusk and at night.
+- **Cars (D33).** Up to a few hundred small cars drive the scenery roads, on the right, through the tunnels and over the bridges, with headlights at night. They are worked out from the clock alone, like the buses, and are the same for every visitor. Nothing about them is measured. Reduced motion stops them.
+- **Turn-by-turn navigation (D34).** "Start navigation" in the Directions panel follows your position in a tilted view that turns with the route. The next instruction, its distance and what follows are across the top; the time, distance and arrival, Re-centre, a voice switch and Exit are along the bottom. A start chosen elsewhere is replaced by "My location" and comes back on Exit. Without a position it becomes a step-by-step preview with Back and Next, each step shown on the map. Spoken directions use the device's own voice and are off until switched on. The top bar, side panel and footer step aside while navigating.
+- **"On the bus" (D34).** Your position is compared with the simulated buses. Moving faster than a walk and staying with the same bus gives "You seem to be on Line N (simulated bus ID)", with the stop to get off at or the next stop, the note that it is matched with the simulation and not a real bus, and the simulation notice. The positions used for the speed stay in memory on the device. `?loc=bus:L2` demonstrates it by riding along with a simulated Line 2 bus; with `?loc=LAT,LON`, "Demo: walk the route" walks the route at about four times walking speed. Both are labelled.
+- **Track and field ground (D35).** The OSM sports ground next to the University Sports Hall is drawn as an 8-lane red running track with a grass infield and football pitch markings. The ground under every sports pitch is now level.
+
+Problems found by the AI's own checks and fixed:
+- **Scenery roads still stopped short at the Upper Campus north junction** after the first fix, because the cut still kept a 12 m margin round the campus. The margin was removed, and a cut road now carries on to the junction.
+- **Instanced meshes (the cars) did not fade into the haze at the edge**: the fade only knew plain meshes. It now handles instances too.
+- **A tunnel mouth's arch was turned the wrong way**, and **bridge decks were slow to build** (the ground below was sampled again for every point). Both fixed.
+- **Side-by-side courts were not flat**: a point on one court near the next took the next court's slope. Being on a court now always wins.
+- **The navigation view faced 60° away from the first step.** The route starts with a 13 m unmapped link heading south-east before the path turns north-east, and the view looked only 20 m ahead from you. It now turns to the route from 8 m to 35 m beyond your nearest point on it.
+- **The demonstration walk stood still**, and **the distance to the next turn did not count down** between re-plans (every 10 m). Both now count from your nearest point on the route.
+- **The step-by-step preview never appeared when location was refused.** The refusal had already taken "My location" off the route, so the check waiting for it never ran. It now runs on the refusal itself.
+- **The "on the bus" heading filled four lines on a phone.** It now reads "On the bus", with the sentence and the next stop below. The walking demonstration is no longer offered while riding along with a bus.
+
+How it was checked:
+- 173 unit tests, 13 of them new: cars come from the clock alone, the same every time, always moving forward, on decks over bridges and under the ground in tunnels; "on the bus" needs speed and the same bus twice, ignores waiting buses, lets go after three misses, and reads `?loc=bus:L2`; the hills are taller away from the campus and never on it; the pitches are level; and progress along a route and the navigation heading. The campus ground is unchanged except under the pitches. `npm run build` passes.
+- The smoke script at laptop, iPad and phone sizes at 18:30: no console errors. Extra headless runs, all without console errors: the track from close up; navigation with a demonstration position, before and after 20 s of the demonstration walk (410 m left → 310 m, "In 10 m, turn right"), on a laptop and a phone; the preview with location refused (Step 2 of 4, Back and Next); and the ride-along on Line 2 ("On the bus … Next stop: College").
+
+### README and submission (6 December)
+- The AI wrote the bilingual README the competition asks for (target users, the problem, how to use it, the AI tools used, feedback from real users and the improvements made). Its feedback table holds only feedback the owner supplied: the owner's own requests from testing on campus, and a tester's comment the owner passed on.
+- At the owner's request ("please push to github all these updates") the AI pushed `milestone-6`, and the owner submitted it.
+- The submitted version is commit `40d7f11`, pushed to `milestone-6` at 23:32 on 6 December 2026.
+
+---
+
+Work after the submission (7 December 2026) is logged separately in [AI_COLLABORATION_LOG_AFTER_SUBMISSION.md](AI_COLLABORATION_LOG_AFTER_SUBMISSION.md).

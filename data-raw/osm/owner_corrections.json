@@ -8,5 +8,13 @@
       "source": "Owner, 2026-12-04 (docs/prompts/06-shaw-le-tian-road.md, decision D19)",
       "note": "Service road from the Line 2 junction by Shaw College Block D south-west to the road loop by Le Tian Building. Owner: this road does not exist, so a bus coming up from Dao Yuan Building can only turn right there, towards Shaw College. The rest of the way, past Le Tian Building, is kept."
     }
+  ],
+  "pavedAreas": [
+    {
+      "ways": [732726584, 1551981934],
+      "carving": "university-logo",
+      "source": "Owner, 2026-12-16 (docs/prompts/21-navigation-buses-stop-and-plaza.md, decision D47)",
+      "note": "The sloping ground between Liwen Hall and the Teaching Complex, where OSM maps a zig-zag wheelchair ramp (way 732726584, incline=down) with a straight flight of steps (way 1551981934) through its corners. Owner, with a screenshot of it: 'this pathway is filled, not zig zagged and theres the CUHK logo on the ground carved'. The 3D map draws the convex hull of the two ways' nodes as one paved area, with the carving in it, and no longer draws the two ways as separate paths. Display only: walking directions still use the ramp and the steps as OSM maps them (D25)."
+    }
   ]
 }

@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { campusBuildings, terrain } from '../../data/campus';
 import { geography } from '../../data/geography';
+import { isNamedGate, namedGates } from '../../data/gates';
 import { AREA_LABEL, AREA_SHORT } from '../../i18n/strings';
 import { STOP_MARKERS } from '../../services/stopMarkers';
 import { useAppStore } from '../../state/useAppStore';
@@ -19,7 +20,7 @@ interface LabelDef {
   shortEn?: string;
   /** visible while the camera is closer than this (metres) */
   maxDistance: number;
-  kind: 'building' | 'area';
+  kind: 'building' | 'area' | 'gate';
   buildingId?: string;
 }
 
@@ -45,7 +46,19 @@ const areaLabels: LabelDef[] = geography.campusAreas.map((a) => {
   return { key: `area-${a.id}`, position: [cx, terrain.heightAt(cx, cz) + 90, cz], en: AREA_LABEL[a.id].en, zh: AREA_LABEL[a.id].zh, shortEn: AREA_SHORT[a.id].en, maxDistance: 99999, kind: 'area' };
 });
 
-const ALL = [...areaLabels, ...buildingLabels];
+const GATE_DISTANCE = 900;
+const gateLabels: LabelDef[] = namedGates(geography.gates)
+  .filter(isNamedGate)
+  .map((g) => ({
+    key: g.osmId,
+    position: [g.position[0], terrain.heightAt(g.position[0], g.position[1]) + 6, g.position[1]],
+    en: g.nameEn ?? g.name ?? '',
+    zh: g.name ?? undefined,
+    maxDistance: GATE_DISTANCE,
+    kind: 'gate',
+  }));
+
+const ALL = [...areaLabels, ...gateLabels, ...buildingLabels];
 const tmp = new THREE.Vector3();
 
 export function BuildingLabels() {
@@ -81,7 +94,9 @@ export function BuildingLabels() {
               className={
                 l.kind === 'area'
                   ? 'label-area'
-                  : selected
+                  : l.kind === 'gate'
+                    ? 'label-building label-gate'
+                    : selected
                     ? 'label-building label-selected'
                     : 'label-building'
               }

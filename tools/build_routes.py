@@ -10,7 +10,8 @@ Output: for every path and direction ('down' = towards Lower Campus, 'up' = back
             A stop is placed either at the road point nearest its 'anchor', or, with
             'before': {node, metres}, that many metres before an OSM junction node in each
             direction of travel (so each platform comes before an entrance road, whichever way the
-            bus is going)
+            bus is going). With 'before': {..., side: 'down'} both platforms stand before the
+            junction as seen going down, facing each other across the road.
         Nothing is invented here: the roads are OSM ways, the order of via points and stops comes
         from the owner's drawing, and every assumption is written into the input file's notes.
 """
@@ -140,7 +141,10 @@ def main():
                 b = st['before']
                 if b['node'] not in node_s[key]:
                     raise SystemExit(f"stop {st['stopId']}: node {b['node']} is not on path {key}")
-                sp = node_s[key][b['node']] - b['metres']
+                # 'side': both platforms stand before the junction as seen in that direction of
+                # travel, facing each other across the road; otherwise each is before it in its own
+                ahead = b.get('side', d) == d
+                sp = node_s[key][b['node']] + (-b['metres'] if ahead else b['metres'])
                 p, i = point_at(pts, s, sp)
                 dist = 0.0
             else:
@@ -170,7 +174,7 @@ def main():
             'coordinateSystem': 'local metres: x east, z south of 22.6905 N, 114.2035 E',
             'directions': DEF['directions'],
             'attribution': ['Road geometry: (c) OpenStreetMap contributors, ODbL'],
-            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04). The School of Music stops were then moved before the entrance the School of Music and the Eighth College share, in each direction of travel (correction by the owner, 2026-12-04).',
+            'note': 'Stop positions along the road are approximate (about +/-20 m): the owner marked them on the official map, which is not to scale, and confirmed them on the to-scale check map survey/route-interpretation.png (2026-12-04). The School of Music stops were then moved before the entrance the School of Music and the Eighth College share (owner, 2026-12-04), and both onto the Upper Campus side of it, facing each other (owner, 2026-12-06). The Research Complex - University Sports Hall stops were moved in front of the Research Complex, and the Zhang Ling Bin Building stops a little closer to that building (owner, 2026-12-06); the Research Complex - University Sports Hall stops then moved again, to the gap between the Research Complex and the University Sports Hall (owner, 2026-12-07).',
         },
         'paths': paths, 'markers': markers, 'platforms': platforms,
     }

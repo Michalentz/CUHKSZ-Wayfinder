@@ -11,24 +11,30 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "geo": "python tools/build_geography.py"
+    "geo": "python tools/build_geography.py",
+    "android": "npm run build && cap sync android"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "suncalc": "^1.9.0",
     "three": "^0.187.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/suncalc": "^1.9.2",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "playwright": "^1.65.2",

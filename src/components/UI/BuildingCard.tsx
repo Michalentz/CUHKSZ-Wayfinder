@@ -2,6 +2,8 @@ import { buildingById } from '../../data/campus';
 import { AREA_LABEL, CATEGORY_LABEL, HEIGHT_SOURCE_LABEL, NAME_SOURCE_LABEL, useT } from '../../i18n/strings';
 import { useAppStore } from '../../state/useAppStore';
 import { focusBuilding } from './BuildingList';
+import { directionsWith } from './DirectionsPanel';
+import { placeById } from '../../data/navigation';
 
 /** Details of the selected building, with the provenance of every number shown. */
 export function BuildingCard() {
@@ -35,7 +37,7 @@ export function BuildingCard() {
             <span className="chip">{CATEGORY_LABEL[b.category][lang]}</span>
             {b.campusArea && <span className="chip">{AREA_LABEL[b.campusArea][lang]}</span>}
             <span className="chip">
-              {t.height}: {estimated ? `${t.approx} ` : ''}{Math.round(b.heightM)} m{b.levels ? ` · ${b.levels} ${t.storeys}` : ''}
+              {t.height}: {estimated ? `${t.approx} ` : b.heightSource === 'OSM_PARTS' ? `${t.upTo} ` : ''}{Math.round(b.heightM)} m{b.levels ? ` · ${b.levels} ${t.storeys}` : ''}
             </span>
           </p>
         </div>
@@ -59,6 +61,16 @@ export function BuildingCard() {
         <button type="button" onClick={() => focusBuilding(b)} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:brightness-110">
           {t.flyHere}
         </button>
+        {placeById.has(`b:${b.id}`) && (
+          <>
+            <button type="button" onClick={() => directionsWith(`b:${b.id}`, 'to')} className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm ring-1 ring-brand/30 hover:bg-brand/8">
+              {t.directionsHere}
+            </button>
+            <button type="button" onClick={() => directionsWith(`b:${b.id}`, 'from')} className="rounded-xl px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-black/5 hover:text-ink">
+              {t.fromHere}
+            </button>
+          </>
+        )}
       </div>
     </section>
   );

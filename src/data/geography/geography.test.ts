@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { distanceToPolygonEdge, distanceToPolyline, pointInPolygon } from '../../utils/geometry2d';
 import { geography } from './index';
+import { walkNetwork } from './walkNetwork';
 
 const polys = geography.campusAreas.map((a) => a.polygon);
 const nearCampus = (x: number, z: number, buffer: number) =>
@@ -53,5 +54,25 @@ describe('generated campus geography (scope rules from docs/SOURCE_AUDIT.md D3)'
 
   it('carries OpenStreetMap attribution', () => {
     expect(geography.meta.attribution.join(' ')).toMatch(/OpenStreetMap contributors/);
+  });
+
+  it('draws the ground between Liwen Hall and the Teaching Complex as one paved area with the carving (owner, D47)', () => {
+    const paved = geography.areas.filter((a) => a.kind === 'paved');
+    expect(paved.map((a) => a.osmId)).toEqual(['way/732726584+way/1551981934']);
+    const [a] = paved;
+    // the ramp and the steps are inside it, not drawn as paths of their own
+    expect(geography.paths.some((p) => p.osmId === 'way/732726584' || p.osmId === 'way/1551981934')).toBe(false);
+    expect(a.carving?.kind).toBe('university-logo');
+    const [cx, cz] = a.carving!.centre;
+    expect(pointInPolygon(cx, cz, a.polygon)).toBe(true);
+    expect(distanceToPolygonEdge(cx, cz, a.polygon)).toBeGreaterThan(a.carving!.diameterM / 2);
+    expect(Math.hypot(...a.carving!.up)).toBeCloseTo(1, 2);
+    expect(a.source).toMatch(/Owner, 2026-12-16/);
+  });
+
+  it('still walks the ramp and the steps as OpenStreetMap maps them (the paved area is display only, D25)', () => {
+    const ways = new Set(walkNetwork.ways.map((w) => w.osmId));
+    expect(ways.has('way/732726584')).toBe(true);
+    expect(ways.has('way/1551981934')).toBe(true);
   });
 });

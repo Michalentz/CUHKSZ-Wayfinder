@@ -20,10 +20,12 @@ const BAND = 1.3;
  * Shuttle routes drawn on the roads, metro-map style: lines sharing a road run side by side.
  * Spacing is in screen pixels, so the bundle stays readable from the whole-campus view down to
  * street level. Both directions of a line use the same slot, so on two-way roads they coincide
- * and only one-way loops (roundabouts) show the two directions apart.
+ * and only one-way loops (roundabouts) show the two directions apart. They can be switched off
+ * in the shuttle panel (on by default); a line picked with "Show on map" is still drawn.
  */
 export function RouteLines() {
   const highlighted = useAppStore((s) => s.highlightedLine);
+  const show = useAppStore((s) => s.showRouteLines);
   const [band, setBand] = useState(0);
   const bandRef = useRef(0);
 
@@ -59,6 +61,8 @@ export function RouteLines() {
   return (
     <group name="route-lines">
       {lines.map((l) => {
+        // switched off: only a line picked with "Show on map" is drawn
+        if (!show && highlighted !== l.lineId) return null;
         const line = LINES[l.lineId];
         const dim = highlighted !== null && highlighted !== l.lineId;
         const on = highlighted === l.lineId;

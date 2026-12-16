@@ -101,6 +101,20 @@ export function busGeometry(): THREE.BufferGeometry {
   return mergeParts(parts);
 }
 
+/**
+ * Head and tail lamps, lit at night: drawn just outside the body (same frame as busGeometry) with
+ * an unlit material, so they glow.
+ */
+export function busLightsGeometry(): THREE.BufferGeometry {
+  const L = BUS_LENGTH;
+  return mergeParts([
+    { geometry: box(0.05, 0.2, 0.5), color: '#fffbe8', at: [L / 2 + 0.06, 0.72, -0.8] },
+    { geometry: box(0.05, 0.2, 0.5), color: '#fffbe8', at: [L / 2 + 0.06, 0.72, 0.8] },
+    { geometry: box(0.05, 0.55, 0.2), color: '#ff3a2a', at: [-L / 2 - 0.06, 1.0, -1.05] },
+    { geometry: box(0.05, 0.55, 0.2), color: '#ff3a2a', at: [-L / 2 - 0.06, 1.0, 1.05] },
+  ]);
+}
+
 const SHELTER = {
   roof: '#f4f5f2', column: '#f1f2ee', brick: '#b0584b', kerb: '#9aa0a6', wood: '#a8743f', frame: '#d8d3c6',
   steel: '#c3c8ce', yellow: '#f0cf1f', purple: '#7d2f8f', screen: '#dde6ea',

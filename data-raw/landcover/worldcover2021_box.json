@@ -1,0 +1,38 @@
+{
+  "source": "ESA WorldCover 10 m 2021 v200 (doi:10.5281/zenodo.7254221), CC BY 4.0",
+  "attribution": "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+  "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N21E114_Map.tif",
+  "window": {
+    "colOff": 2088,
+    "rowOff": 15384,
+    "cols": 720,
+    "rows": 648
+  },
+  "west": 114.174,
+  "north": 22.718,
+  "degPerPixelX": 8.333333333333333e-05,
+  "degPerPixelY": 8.333333333333333e-05,
+  "cols": 720,
+  "rows": 648,
+  "classes": {
+    "10": "tree cover",
+    "20": "shrubland",
+    "30": "grassland",
+    "40": "cropland",
+    "50": "built-up",
+    "60": "bare / sparse vegetation",
+    "70": "snow and ice",
+    "80": "permanent water bodies",
+    "90": "herbaceous wetland",
+    "95": "mangroves",
+    "100": "moss and lichen"
+  },
+  "counts": {
+    "10": 253836,
+    "30": 7122,
+    "40": 4261,
+    "50": 172204,
+    "60": 17008,
+    "80": 12129
+  }
+}

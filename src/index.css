@@ -74,6 +74,48 @@ body {
     color: white;
     font-size: 13px;
   }
+  /* "my location": a blue dot with a soft pulse and, with a compass, a beam the way the phone faces */
+  .me-marker {
+    position: relative;
+    width: 22px;
+    height: 22px;
+  }
+  .me-dot {
+    position: absolute;
+    inset: 2px;
+    border-radius: 9999px;
+    background: #2563eb;
+    border: 3px solid white;
+    box-shadow: 0 1px 6px rgb(15 23 42 / 0.45);
+  }
+  .me-pulse::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 9999px;
+    background: rgb(37 99 235 / 0.3);
+    animation: me-pulse 2s ease-out infinite;
+  }
+  @keyframes me-pulse {
+    from { transform: scale(0.5); opacity: 1; }
+    to { transform: scale(1.6); opacity: 0; }
+  }
+  .me-beam {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    transform-origin: 50% 100%;
+    background: radial-gradient(circle at 50% 100%, rgb(37 99 235 / 0.55), rgb(37 99 235 / 0) 70%);
+    clip-path: polygon(50% 100%, 12% 0, 88% 0);
+  }
+  /* named gates: a dark chip, so they read differently from buildings */
+  .label-gate {
+    background: rgb(39 58 87 / 0.9);
+    color: white;
+  }
   .label-area {
     white-space: nowrap;
     border-radius: 14px;
@@ -173,5 +215,8 @@ body {
   .label-building,
   .label-area {
     transition: none;
+  }
+  .me-pulse::before {
+    animation: none;
   }
 }

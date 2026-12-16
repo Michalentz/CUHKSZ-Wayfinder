@@ -8,6 +8,8 @@ export interface RibbonInput {
 
 export interface RibbonBuffers {
   positions: Float32Array;
+  /** u across the ribbon (0 left edge, 1 right edge), v along it in metres */
+  uvs: Float32Array;
   indices: Uint32Array;
 }
 
@@ -18,13 +20,16 @@ export interface RibbonBuffers {
  */
 export function buildRibbons(lines: RibbonInput[], heightAt: (x: number, z: number) => number, lift: number, step = 4): RibbonBuffers {
   const pos: number[] = [];
+  const uv: number[] = [];
   const idx: number[] = [];
   for (const line of lines) {
     const pts = densify(line.points, step);
     if (pts.length < 2) continue;
     const half = line.width / 2;
     const base = pos.length / 3;
+    let along = 0;
     for (let i = 0; i < pts.length; i++) {
+      if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       const prev = pts[Math.max(0, i - 1)];
       const next = pts[Math.min(pts.length - 1, i + 1)];
       let tx = next[0] - prev[0];
@@ -44,6 +49,7 @@ export function buildRibbons(lines: RibbonInput[], heightAt: (x: number, z: numb
       const [x, z] = pts[i];
       pos.push(x + nx, heightAt(x + nx, z + nz) + lift, z + nz);
       pos.push(x - nx, heightAt(x - nx, z - nz) + lift, z - nz);
+      uv.push(0, along, 1, along);
       if (i > 0) {
         const a = base + (i - 1) * 2;
         const b = base + i * 2;
@@ -51,5 +57,5 @@ export function buildRibbons(lines: RibbonInput[], heightAt: (x: number, z: numb
       }
     }
   }
-  return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
+  return { positions: new Float32Array(pos), uvs: new Float32Array(uv), indices: new Uint32Array(idx) };
 }

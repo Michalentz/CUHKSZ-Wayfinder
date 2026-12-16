@@ -1,11 +1,11 @@
 import { Edges } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { memo, useEffect, useMemo } from 'react';
-import { campusBuildings, terrain } from '../../data/campus';
+import { campusBuildings, campusStructures, terrain } from '../../data/campus';
 import { useAppStore } from '../../state/useAppStore';
 import type { CampusBuilding } from '../../types/buildings';
 import { getBuildingMaterials } from './buildingMaterials';
-import { createBuildingGeometry, type BuildingMesh } from './buildingGeometry';
+import { createBlocksGeometry, createBuildingGeometry, type BuildingMesh } from './buildingGeometry';
 
 /** Max pointer travel (px) for a press to count as a click rather than a camera drag. */
 const CLICK_TOLERANCE_PX = 6;
@@ -46,6 +46,21 @@ export function Buildings() {
       ))}
     </group>
   );
+}
+
+/**
+ * Mapped structures on the campus that OSM leaves out of the campus buildings (D41): covered ways
+ * between buildings and small machine-mapped buildings. Drawn in the campus style as one mesh;
+ * never selectable or searchable (no pointer handlers, so clicks pass through to what is behind).
+ */
+export function CampusStructures() {
+  const geometry = useMemo(
+    () => createBlocksGeometry(campusStructures.map((s) => ({ blocks: s.blocks, centroid: s.centroid, tintId: s.id })), terrain),
+    [],
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const mats = getBuildingMaterials('other', false);
+  return <mesh name="campus-structures" geometry={geometry} material={[mats.roof, mats.wall]} castShadow receiveShadow />;
 }
 
 /** Top-of-roof height for a building (used to place labels and markers). */

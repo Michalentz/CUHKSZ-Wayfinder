@@ -1,17 +1,21 @@
 """Fetch a regular elevation grid over the campus bounding box from OpenTopoData (SRTM 30 m).
 
-Usage: python tools/fetch_dem_grid.py
-Writes data-raw/dem/srtm30m_grid.json. SRTM is public domain (NASA/USGS); the service is
+Usage: python tools/fetch_dem_grid.py              -> data-raw/dem/srtm30m_grid.json (campus, 45 m)
+       python tools/fetch_dem_grid.py surroundings -> data-raw/dem/srtm30m_surroundings.json (about 2.5 km
+       round the campus, 75 m; scenery only, owner's request in docs/prompts/13, decision D28) SRTM is public domain (NASA/USGS); the service is
 https://www.opentopodata.org (public API: max 100 points/request, 1 request/second).
 SRTM is a surface model from 2000 that predates most campus construction and includes trees,
 so it is used only as an APPROXIMATE, smoothed terrain.
 """
-import json, math, pathlib, time, urllib.request
+import json, math, pathlib, sys, time, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / 'data-raw/dem/srtm30m_grid.json'
-MIN_LAT, MAX_LAT, MIN_LON, MAX_LON = 22.6840, 22.6975, 114.1935, 114.2130
-STEP_M = 45.0
+GRIDS = {
+    'campus': ('srtm30m_grid.json', (22.6840, 22.6975, 114.1935, 114.2130), 45.0),
+    'surroundings': ('srtm30m_surroundings.json', (22.6640, 22.7180, 114.1740, 114.2340), 75.0),
+}
+name, (MIN_LAT, MAX_LAT, MIN_LON, MAX_LON), STEP_M = GRIDS[sys.argv[1] if len(sys.argv) > 1 else 'campus']
+OUT = ROOT / 'data-raw/dem' / name
 dlat = STEP_M / 111320.0
 dlon = STEP_M / (111320.0 * math.cos(math.radians((MIN_LAT + MAX_LAT) / 2)))
 rows = int(round((MAX_LAT - MIN_LAT) / dlat)) + 1

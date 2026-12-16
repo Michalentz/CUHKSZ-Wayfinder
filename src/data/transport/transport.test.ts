@@ -112,10 +112,15 @@ describe('stop calls follow the timetable', () => {
     expect(Math.hypot(ps[0].position[0] - ps[1].position[0], ps[0].position[1] - ps[1].position[1])).toBeGreaterThan(50);
   });
 
-  it('puts each School of Music stop just before the North Gate of MUS & The Eighth College, in its direction of travel (owner, D18)', () => {
+  it('puts both School of Music stops just before the North Gate of MUS & The Eighth College, on its Upper Campus side, facing each other (owner, D18, D22)', () => {
     // where the gate road (OSM way/1551689201) meets University Drive: node/14114498107
     const [jx, jz] = [-228.7, 288.1];
-    for (const p of network.platforms.filter((q) => q.stopId === 'school-of-music')) {
+    const ps = network.platforms.filter((q) => q.stopId === 'school-of-music');
+    expect(ps.map((p) => p.direction).sort()).toEqual(['down', 'up']);
+    // across the road from each other: the same road point, about a road's width apart
+    expect(Math.hypot(ps[0].roadPoint[0] - ps[1].roadPoint[0], ps[0].roadPoint[1] - ps[1].roadPoint[1])).toBeLessThan(0.5);
+    expect(Math.hypot(ps[0].position[0] - ps[1].position[0], ps[0].position[1] - ps[1].position[1])).toBeLessThan(12);
+    for (const p of ps) {
       const c = network.paths[p.pathId].centreline;
       let s = 0;
       let junction = { d: Infinity, s: 0 };
@@ -125,8 +130,10 @@ describe('stop calls follow the timetable', () => {
         if (d < junction.d) junction = { d, s };
       });
       expect(junction.d, p.id).toBeLessThan(0.5);
-      expect(p.s, p.id).toBeLessThan(junction.s);
-      expect(junction.s - p.s, p.id).toBeLessThan(40);
+      // before the junction going down; so, going up, just after it
+      const ahead = p.direction === 'down' ? junction.s - p.s : p.s - junction.s;
+      expect(ahead, p.id).toBeGreaterThan(0);
+      expect(ahead, p.id).toBeLessThan(40);
     }
   });
 

@@ -12,6 +12,7 @@ import { useAppStore } from '../../state/useAppStore';
 import { focusBuilding } from '../UI/BuildingList';
 import { LineBadge, StatusChips } from './badges';
 import { focusStop } from './StopMarkers';
+import { directionsWith } from '../UI/DirectionsPanel';
 
 /** Details of the selected stop: which lines call here and in which direction, with sources. */
 export function StopCard() {
@@ -117,6 +118,12 @@ export function StopCard() {
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={() => focusStop(m)} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:brightness-110">
           {t.flyHere}
+        </button>
+        <button type="button" onClick={() => directionsWith(`s:${m.stopId}`, 'to')} className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm ring-1 ring-brand/30 hover:bg-brand/8">
+          {t.directionsHere}
+        </button>
+        <button type="button" onClick={() => directionsWith(`s:${m.stopId}`, 'from')} className="rounded-xl px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-black/5 hover:text-ink">
+          {t.fromHere}
         </button>
       </div>
     </section>

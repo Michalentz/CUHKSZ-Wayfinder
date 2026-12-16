@@ -10,8 +10,10 @@ import { appNow } from '../../services/appClock';
 import { busesAt, type BusState } from '../../services/busSimulation';
 import { useAppStore } from '../../state/useAppStore';
 import type { LineId } from '../../types/transport';
+import { env } from '../Environment/environment';
+import { beamTexture } from '../Environment/textures';
 import { busTracker } from './busTracker';
-import { BUS_HEIGHT, busGeometry } from './models';
+import { BUS_HEIGHT, BUS_LENGTH, busGeometry, busLightsGeometry } from './models';
 
 const MAX_BUSES = 64;
 /** badges hide beyond this camera distance (m), except the selected bus's, and when off-screen */
@@ -27,6 +29,9 @@ export function focusBus(id: string) {
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 const o = new THREE.Object3D();
 const v = new THREE.Vector3();
+/** headlight beam on the road ahead: length and width (m) */
+const BEAM: [number, number] = [18, 6];
+const beamGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
 
 /**
  * The simulated buses (one instanced mesh) with a floating line badge each. Positions come from
@@ -37,6 +42,8 @@ export function Buses() {
   const lang = useAppStore((s) => s.language);
   const selected = useAppStore((s) => s.selectedBusId);
   const mesh = useRef<THREE.InstancedMesh>(null);
+  const lights = useRef<THREE.InstancedMesh>(null);
+  const beams = useRef<THREE.InstancedMesh>(null);
   const ring = useRef<THREE.Mesh>(null);
   const states = useRef<BusState[]>([]);
   const headings = useRef(new Map<string, number>());
@@ -46,6 +53,15 @@ export function Buses() {
   const [visible, setVisible] = useState<{ id: string; lineId: LineId }[]>([]);
   const geometry = useMemo(() => busGeometry(), []);
   const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.05 }), []);
+  const lightGeo = useMemo(() => busLightsGeometry(), []);
+  const lightMat = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), []);
+  const beamMat = useMemo(
+    () => new THREE.MeshBasicMaterial({
+      map: beamTexture(), color: '#fff4dc', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
+    }),
+    [],
+  );
 
   useFrame(({ camera }, dt) => {
     const m = mesh.current;
@@ -58,6 +74,13 @@ export function Buses() {
       setVisible(list.map((b) => ({ id: b.vehicleId, lineId: b.lineId })));
     }
     const sel = useAppStore.getState().selectedBusId;
+    // lights on at dusk: emissive lamps and a beam on the road ahead
+    const lit = env.night > 0.02;
+    const lm = lights.current;
+    const bm = beams.current;
+    if (lm) lm.visible = lit;
+    if (bm) bm.visible = lit;
+    beamMat.opacity = 0.55 * env.night;
     let selPose: THREE.Vector3 | undefined;
     const seen = new Set<string>();
     list.forEach((b, i) => {
@@ -76,8 +99,17 @@ export function Buses() {
       const pitch = Math.atan2(terrain.heightAt(b.x + fx * 4, b.z + fz * 4) - terrain.heightAt(b.x - fx * 4, b.z - fz * 4), 8);
       o.position.set(b.x, y, b.z);
       o.rotation.set(0, h, pitch, 'YXZ');
+      o.scale.set(1, 1, 1);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
+      if (lit && lm && bm) {
+        lm.setMatrixAt(i, o.matrix);
+        o.position.set(b.x + fx * (BUS_LENGTH / 2 + 0.3), y + 0.2, b.z + fz * (BUS_LENGTH / 2 + 0.3));
+        o.rotation.set(0, h, 0);
+        o.scale.set(BEAM[0], 1, BEAM[1]);
+        o.updateMatrix();
+        bm.setMatrixAt(i, o.matrix);
+      }
 
       let pose = busTracker.poses.get(b.vehicleId);
       if (!pose) busTracker.poses.set(b.vehicleId, (pose = new THREE.Vector3()));
@@ -106,6 +138,11 @@ export function Buses() {
     }
     m.count = list.length;
     m.instanceMatrix.needsUpdate = true;
+    if (lit && lm && bm) {
+      lm.count = bm.count = list.length;
+      lm.instanceMatrix.needsUpdate = true;
+      bm.instanceMatrix.needsUpdate = true;
+    }
     m.boundingSphere = null; // recomputed from the instances when a tap needs it
 
     const r = ring.current;
@@ -136,6 +173,8 @@ export function Buses() {
         onClick={onBusClick}
         onPointerDown={stop}
       />
+      <instancedMesh ref={lights} args={[lightGeo, lightMat, MAX_BUSES]} frustumCulled={false} visible={false} />
+      <instancedMesh ref={beams} args={[beamGeometry, beamMat, MAX_BUSES]} frustumCulled={false} visible={false} renderOrder={2} />
       <mesh ref={ring} rotation-x={-Math.PI / 2} visible={false} renderOrder={2}>
         <ringGeometry args={[6.2, 7.4, 48]} />
         <meshBasicMaterial color="#ff8a1f" transparent opacity={0.9} depthWrite={false} />

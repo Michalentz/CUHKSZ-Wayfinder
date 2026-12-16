@@ -114,6 +114,34 @@ function LineRow({ line, now, buses, open, onToggle }: { line: LineDef; now: num
   );
 }
 
+/** Show or hide the shuttle routes drawn on the roads (on by default). */
+function RouteLinesSwitch() {
+  const t = useT();
+  const on = useAppStore((s) => s.showRouteLines);
+  const set = useAppStore((s) => s.setShowRouteLines);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => set(!on)}
+      className="mt-3 flex w-full items-center justify-between gap-3 rounded-2xl bg-white/70 px-3 py-2 text-left text-sm font-semibold text-ink ring-1 ring-black/5 hover:bg-white"
+    >
+      <span className="flex items-center gap-2">
+        <svg viewBox="0 0 24 24" className="size-5 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M3 18c4-1 5-10 9-10s4 8 9 6" />
+          <circle cx="3" cy="18" r="1.6" fill="currentColor" />
+          <circle cx="21" cy="14" r="1.6" fill="currentColor" />
+        </svg>
+        {t.routeLinesOnMap}
+      </span>
+      <span className={`relative h-6 w-10 flex-none rounded-full transition-colors ${on ? 'bg-brand' : 'bg-black/20'}`} aria-hidden>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left] ${on ? 'left-[1.125rem]' : 'left-0.5'}`} />
+      </span>
+    </button>
+  );
+}
+
 /** The shuttle timetable as printed, read against campus time, with every status and gap shown. */
 export function ShuttlePanel() {
   const t = useT();
@@ -153,6 +181,7 @@ export function ShuttlePanel() {
         ))}
       </section>
 
+      <RouteLinesSwitch />
       <div className="mt-3 flex items-center justify-between px-1">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">{t.lines}</h3>
         {highlighted && (
