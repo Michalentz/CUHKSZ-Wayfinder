@@ -1,0 +1,4 @@
+{
+  "desc": "The one page may be indexed by WeChat search.",
+  "rules": [{ "action": "allow", "page": "*" }]
+}

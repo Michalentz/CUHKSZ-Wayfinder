@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { seededRandom } from '../../utils/geometry2d';
+import { canvasTexture as textureOf, createCanvas } from '../../platform';
 
 /**
  * Small procedural textures drawn on canvases at start-up: no image files to download, nothing
@@ -9,12 +10,10 @@ import { seededRandom } from '../../utils/geometry2d';
 
 type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 
-function canvasTexture(w: number, h: number, draw: Draw, colour = true): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+function canvasTexture(w: number, h: number, draw: Draw, colour = true): THREE.Texture {
+  const c = createCanvas(w, h);
   draw(c.getContext('2d')!, w, h);
-  const t = new THREE.CanvasTexture(c);
+  const t = textureOf(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
@@ -157,8 +156,7 @@ export const pavingTexture = () =>
 export const carvingTexture = () =>
   cached('carving', () => {
     const S = 1024;
-    const mask = document.createElement('canvas');
-    mask.width = mask.height = S;
+    const mask = createCanvas(S, S);
     const m = mask.getContext('2d')!;
     const c = S / 2;
     m.fillStyle = m.strokeStyle = '#fff';
@@ -220,8 +218,7 @@ export const carvingTexture = () =>
     m.fillText('SHENZHEN', c + 7, c + 132);
 
     const tinted = (colour: string) => {
-      const t = document.createElement('canvas');
-      t.width = t.height = S;
+      const t = createCanvas(S, S);
       const g = t.getContext('2d')!;
       g.drawImage(mask, 0, 0);
       g.globalCompositeOperation = 'source-in';

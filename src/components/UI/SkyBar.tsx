@@ -12,8 +12,8 @@ function useShownMoment(active: boolean) {
   const [shown, setShown] = useState<number | null>(null);
   useEffect(() => {
     if (!active) return;
-    const id = window.setInterval(() => setShown(lightingClock.shownAt), 250);
-    return () => window.clearInterval(id);
+    const id = setInterval(() => setShown(lightingClock.shownAt), 250);
+    return () => clearInterval(id);
   }, [active]);
   return active && shown !== null ? shown : now;
 }

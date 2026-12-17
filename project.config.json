@@ -1,0 +1,36 @@
+{
+  "description": "CUHK-SZ Wayfinder as a native WeChat Mini Program. An independent student prototype, not an official university app. Build first: node wechat/build.mjs",
+  "projectname": "cuhksz-wayfinder",
+  "miniprogramRoot": "wechat/miniprogram/",
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "setting": {
+    "urlCheck": true,
+    "es6": false,
+    "enhance": false,
+    "postcss": false,
+    "minified": false,
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "uglifyFileName": false,
+    "ignoreUploadUnusedFiles": false,
+    "uploadWithSourceMap": false,
+    "compileHotReLoad": true,
+    "packNpmManually": false,
+    "useCompilerPlugins": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "condition": {},
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
+}

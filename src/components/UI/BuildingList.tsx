@@ -7,6 +7,7 @@ import { buildingViewPoints } from '../../services/cameraViews';
 import { useAppStore } from '../../state/useAppStore';
 import type { CampusBuilding } from '../../types/buildings';
 import type { CampusAreaId } from '../../types/geography';
+import { viewportWidth } from '../../platform';
 
 const AREA_ORDER: CampusAreaId[] = ['lower', 'middle', 'upper'];
 const listed = campusBuildings.filter((b) => b.nameSource !== 'UNNAMED');
@@ -15,7 +16,7 @@ export function focusBuilding(b: CampusBuilding) {
   const s = useAppStore.getState();
   s.selectBuilding(b.id);
   s.requestFit(buildingViewPoints(b, buildingTopY.get(b.id) ?? b.heightM), { minDistance: 110 });
-  if (window.innerWidth < 768) s.setPanelOpen(false);
+  if (viewportWidth() < 768) s.setPanelOpen(false);
 }
 
 export function BuildingList() {

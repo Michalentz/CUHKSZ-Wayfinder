@@ -61,8 +61,8 @@ export function LocationNotice() {
   useEffect(() => {
     if (status !== 'on') return setShownOn(false);
     setShownOn(true);
-    const id = window.setTimeout(() => setShownOn(false), 6000);
-    return () => window.clearTimeout(id);
+    const id = setTimeout(() => setShownOn(false), 6000);
+    return () => clearTimeout(id);
   }, [status]);
 
   let text: string | null = null;

@@ -11,6 +11,7 @@ import type { LightingPreview } from '../services/solar';
 import type { BusMatch } from '../services/onBus';
 import type { CampusAreaId } from '../types/geography';
 import type { LineId } from '../types/transport';
+import { prefersReducedMotion, storageGet, storageSet, systemLanguage, viewportHeight, viewportWidth } from '../platform';
 
 export type Language = 'en' | 'zh';
 export type PanelTab = 'buildings' | 'directions' | 'shuttles' | 'about';
@@ -113,25 +114,13 @@ interface AppState {
   requestNorth: () => void;
 }
 
-const initialLanguage: Language =
-  typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+const initialLanguage: Language = systemLanguage()?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 
-const stored = (key: string): string | null => {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
-  } catch {
-    return null;
-  }
-};
-const store = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // private mode or storage disabled: the setting lasts for this visit only
-  }
-};
+// storage and the device's settings come from the platform layer (website or WeChat Mini Program)
+const stored = storageGet;
+const store = storageSet;
 const initialBrightness = Math.min(1.5, Math.max(0.5, Number(stored('wf-brightness')) || 1));
-const prefersReduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReduced = prefersReducedMotion();
 const initialReduced = stored('wf-reduced-motion') === null ? prefersReduced : stored('wf-reduced-motion') === '1';
 
 /** The fastest option; a bus only if it arrives at least a minute before walking would. */
@@ -260,7 +249,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setShowRouteLines: (showRouteLines) => set({ showRouteLines }),
   panelTab: 'buildings',
   // open beside the map on laptops and landscape tablets; closed where it would cover the map
-  panelOpen: typeof window !== 'undefined' ? window.innerWidth >= 768 && window.innerWidth > window.innerHeight : true,
+  panelOpen: viewportWidth() >= 768 && viewportWidth() > viewportHeight(),
   flyTo: null,
   setLanguage: (language) => set({ language }),
   selectBuilding: (selectedBuildingId) =>

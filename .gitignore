@@ -24,3 +24,6 @@ survey/marks/
 
 # Python bytecode
 __pycache__/
+
+# WeChat Mini Program test screenshots
+wechat/test/out/

@@ -45,7 +45,7 @@ leafMat.onBeforeCompile = (shader) => {
       #ifdef USE_INSTANCING
         vec2 treeAt = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
         // the wind direction in the tree's own (turned and scaled) frame
-        vec3 windLocal = (transpose(mat3(instanceMatrix)) * vec3(uWindDir.x, 0.0, uWindDir.y)) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
+        vec3 windLocal = (wfTranspose(mat3(instanceMatrix)) * vec3(uWindDir.x, 0.0, uWindDir.y)) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
       #else
         vec2 treeAt = vec2(0.0);
         vec3 windLocal = vec3(uWindDir.x, 0.0, uWindDir.y);

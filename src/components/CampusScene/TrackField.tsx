@@ -5,6 +5,7 @@ import type { XZ } from '../../types/geography';
 import { buildRibbons } from '../../utils/ribbon';
 import { stripeTexture } from '../Environment/textures';
 import { areaGeometry } from './Ground';
+import { canvasTexture as textureOf, createCanvas } from '../../platform';
 
 /**
  * The Track and Field Ground (田径场, OSM way/1162750414, tagged soccer;athletics;running): the
@@ -72,15 +73,13 @@ function ringGeometry(outer: XZ[], inner: XZ[], lift: number) {
 
 /** Red-brown running surface with white lane lines (u across the track). */
 function laneTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 8;
+  const c = createCanvas(256, 8);
   const ctx = c.getContext('2d')!;
   ctx.fillStyle = '#c4553f';
   ctx.fillRect(0, 0, 256, 8);
   ctx.fillStyle = '#f4efe6';
   for (let k = 0; k <= LANES; k++) ctx.fillRect(Math.min(254, Math.round((k * 256) / LANES)), 0, 2, 8);
-  const t = new THREE.CanvasTexture(c);
+  const t = textureOf(c);
   t.wrapS = THREE.ClampToEdgeWrapping;
   t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;

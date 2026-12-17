@@ -75,6 +75,8 @@ cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-re
 apksigner sign --ks <your key> --out cuhksz-wayfinder.apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
+The WeChat Mini Program (no web-view) is in `wechat/`: see [wechat/README.md](wechat/README.md) for building, testing and release.
+
 The signing key is kept outside git. Every update must be signed with the same key, or Android will not install it over the old version.
 
 Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Buildings round the campus where OpenStreetMap has none: EABD (Shi et al. 2023, CC BY 4.0). Building heights where OpenStreetMap has none: CNBH-10m (Wu et al. 2023, CC BY 4.0). Land cover round the campus: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0). Elevation: SRTM (NASA/USGS).

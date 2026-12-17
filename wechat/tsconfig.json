@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node", "miniprogram-api-typings"]
+  },
+  "include": ["src", "../src"]
+}

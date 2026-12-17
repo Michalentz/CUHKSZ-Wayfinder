@@ -21,6 +21,7 @@ import type { XZ } from '../../types/geography';
 import type { WalkPath } from '../../types/navigation';
 import type { Platform } from '../../types/transport';
 import { LineBadge } from '../Transport/badges';
+import { focusById, viewportWidth } from '../../platform';
 
 export const hm = (epoch: number) => formatHM(Math.floor(campusClock(epoch).minutes));
 export const mins = (s: number) => Math.max(1, Math.round(s / 60));
@@ -42,7 +43,7 @@ export function showPoints(pts: XZ[]) {
   if (!pts.length) return;
   const vp = pts.map(([x, z]) => [x, terrain.heightAt(x, z), z] as ViewPoint);
   useAppStore.getState().requestFit(vp, { minDistance: 80 });
-  if (window.innerWidth < 768) useAppStore.getState().setPanelOpen(false);
+  if (viewportWidth() < 768) useAppStore.getState().setPanelOpen(false);
 }
 
 /** Start the directions to (or from) a place: used by the building and stop cards. */
@@ -135,7 +136,7 @@ function PlaceField({ which }: { which: 'from' | 'to' }) {
           value={open || !shown ? query : shown}
           placeholder={which === 'from' ? t.chooseStart : t.chooseDestination}
           onFocus={() => { setOpen(true); setQuery(''); setActive(0); }}
-          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
           onChange={(e) => { setQuery(e.target.value); setActive(0); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
@@ -364,7 +365,7 @@ function OffCampus({ fix, which }: { fix: LocationFix; which: 'from' | 'to' }) {
   const away = distanceToCampus(geography.campusAreas, fix.xz);
   const choose = () => {
     setEnd(which, null);
-    window.setTimeout(() => document.getElementById(`route-${which}-input`)?.focus(), 0);
+    setTimeout(() => focusById(`route-${which}-input`), 0);
   };
   return (
     <section role="alert" className="mb-3 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-300">

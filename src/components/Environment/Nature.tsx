@@ -32,7 +32,7 @@ function withWindBend<T extends THREE.Material>(m: T, amount: number, key: strin
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vec2 plantAt = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
-        vec3 windLocal = (transpose(mat3(instanceMatrix)) * vec3(uWindDir.x, 0.0, uWindDir.y)) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
+        vec3 windLocal = (wfTranspose(mat3(instanceMatrix)) * vec3(uWindDir.x, 0.0, uWindDir.y)) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
         float h = max(position.y, 0.0);
         float gust = windGust(plantAt);
         float ph = plantAt.x * 0.37 + plantAt.y * 0.29;

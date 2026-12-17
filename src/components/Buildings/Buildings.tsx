@@ -6,6 +6,7 @@ import { useAppStore } from '../../state/useAppStore';
 import type { CampusBuilding } from '../../types/buildings';
 import { getBuildingMaterials } from './buildingMaterials';
 import { createBlocksGeometry, createBuildingGeometry, type BuildingMesh } from './buildingGeometry';
+import { setCursor } from '../../platform';
 
 /** Max pointer travel (px) for a press to count as a click rather than a camera drag. */
 const CLICK_TOLERANCE_PX = 6;
@@ -26,8 +27,8 @@ const BuildingItem = memo(function BuildingItem({ b, mesh, selected }: { b: Camp
       castShadow
       receiveShadow
       onClick={onClick}
-      onPointerOver={(e) => { e.stopPropagation(); hover(b.id); document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { hover(null); document.body.style.cursor = ''; }}
+      onPointerOver={(e) => { e.stopPropagation(); hover(b.id); setCursor('pointer'); }}
+      onPointerOut={() => { hover(null); setCursor(''); }}
       userData={{ buildingId: b.id }}
     >
       {selected && <Edges threshold={20} color="#ff8a1f" lineWidth={2} />}

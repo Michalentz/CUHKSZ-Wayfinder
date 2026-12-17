@@ -1,4 +1,5 @@
 import { terrain } from '../data/campus';
+import { locationSupport, pageSearch, watchCompass, watchPosition } from '../platform';
 import { useAppStore } from '../state/useAppStore';
 import { localToLatLon } from '../utils/coordinates';
 import { appNow } from './appClock';
@@ -9,16 +10,17 @@ import { createOnBusTracker } from './onBus';
 import { routeLegs } from './routeView';
 
 /**
- * The browser side of "my location": the W3C Geolocation API for the position and the
- * DeviceOrientation API for the compass. Both start only when the visitor asks (a tap), and the
- * readings go to the app's store and nowhere else (D30).
+ * "My location": the device's position and compass, through the platform layer (the W3C
+ * Geolocation and DeviceOrientation APIs on the website; wx.startLocationUpdate and wx.startCompass
+ * in the WeChat Mini Program). Both start only when the visitor asks (a tap), and the readings go to
+ * the app's store and nowhere else (D30).
  */
 
-let watchId: number | null = null;
+let stopWatch: (() => void) | null = null;
 let stopCompass: (() => void) | null = null;
 let demo = false;
-let demoTimer: number | null = null;
-let walkTimer: number | null = null;
+let demoTimer: ReturnType<typeof setInterval> | null = null;
+let walkTimer: ReturnType<typeof setInterval> | null = null;
 const onBusTracker = createOnBusTracker();
 
 /** A new position: check it against the simulated buses (D34), then hand it to the store. */
@@ -27,8 +29,6 @@ function applyFix(fix: LocationFix) {
   s.setOnBus(onBusTracker.update(fix, busesAt(appNow())));
   s.setMyFix(fix);
 }
-
-const screenAngle = () => (typeof screen !== 'undefined' && screen.orientation ? screen.orientation.angle : 0) || 0;
 
 /** Fly the camera to "my location" and keep it there. */
 export function showMe() {
@@ -42,74 +42,61 @@ export function showMe() {
   s.setFollowMe(true);
 }
 
-function listenCompass() {
+/** The compass, thinned to turns of 2° or more and at most ten readings a second. Must start during a tap (iOS asks). */
+function startCompass() {
+  if (stopCompass) return;
   let last = -999;
   let lastAt = 0;
-  const onOrientation = (e: DeviceOrientationEvent) => {
-    const h = headingFromOrientation(e as DeviceOrientationEvent & { webkitCompassHeading?: number }, screenAngle());
-    if (h === null) return;
-    const now = performance.now();
+  stopCompass = watchCompass(headingFromOrientation, (h) => {
+    const now = Date.now();
     const turned = Math.abs(((h - last + 540) % 360) - 180);
     if (turned < 2 || now - lastAt < 100) return;
     last = h;
     lastAt = now;
     useAppStore.getState().setMyHeading(h);
-  };
-  const event = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
-  window.addEventListener(event, onOrientation as EventListener);
-  stopCompass = () => window.removeEventListener(event, onOrientation as EventListener);
-}
-
-/** iOS asks for permission to read the compass; it must be asked during a tap. */
-function startCompass() {
-  if (stopCompass || typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return;
-  const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
-  if (typeof DOE.requestPermission === 'function') {
-    DOE.requestPermission().then((r) => { if (r === 'granted') listenCompass(); }).catch(() => undefined);
-  } else listenCompass();
+  });
 }
 
 /** Start watching the position (call from a tap). */
 export function startLocating() {
   const s = useAppStore.getState();
   if (demo) return showMe();
-  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return s.setMyStatus('unavailable');
-  if (!window.isSecureContext) return s.setMyStatus('insecure');
+  const support = locationSupport();
+  if (support !== 'ok') return s.setMyStatus(support);
   startCompass();
-  if (watchId !== null) return showMe();
+  if (stopWatch !== null) return showMe();
   s.setMyStatus('locating');
   s.setFollowMe(true);
   let first = true;
-  watchId = navigator.geolocation.watchPosition(
-    (pos) => {
+  stopWatch = watchPosition(
+    (lat, lon, accuracyM, timestamp) => {
       const st = useAppStore.getState();
-      applyFix(fixFrom(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.timestamp));
+      applyFix(fixFrom(lat, lon, accuracyM, timestamp));
       if (first) {
         first = false;
         // a route waiting for the position frames itself; otherwise show where we are
         if (!st.routePlan) showMe();
       }
     },
-    (err) => {
+    (kind) => {
       const st = useAppStore.getState();
       // keep the last position on a passing timeout; give up on a refusal
-      if (err.code === err.PERMISSION_DENIED) {
+      if (kind === 'denied') {
         stopLocating();
         st.setMyStatus('denied');
       } else if (!st.myFix) st.setMyStatus('error');
     },
-    { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 },
   );
 }
 
 /** Stop watching and forget the position. */
 export function stopLocating() {
-  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-  watchId = null;
+  stopWatch?.();
+  stopWatch = null;
   stopCompass?.();
   stopCompass = null;
   demo = false;
-  if (demoTimer !== null) window.clearInterval(demoTimer);
+  if (demoTimer !== null) clearInterval(demoTimer);
   demoTimer = null;
   stopDemoWalk();
   onBusTracker.reset();
@@ -132,9 +119,9 @@ const demoFix = ([x, z]: [number, number], accuracyM = 8) => {
  * Demonstrations (labelled in the app): ?loc=LAT,LON puts "my location" at a point;
  * ?loc=bus:L2 rides along with a simulated bus of that line, to show the "on the bus" message.
  */
-export function initDemoLocation() {
-  if (typeof location === 'undefined') return;
-  const line = parseDemoBus(location.search);
+export function initDemoLocation(search = pageSearch()) {
+  if (demo) return;
+  const line = parseDemoBus(search);
   if (line) {
     demo = true;
     let riding: string | null = null;
@@ -147,10 +134,10 @@ export function initDemoLocation() {
       applyFix(demoFix([b.x + 2, b.z + 1]));
     };
     ride();
-    demoTimer = window.setInterval(ride, 1000);
+    demoTimer = setInterval(ride, 1000);
     return;
   }
-  const p = parseDemoLocation(location.search);
+  const p = parseDemoLocation(search);
   if (!p) return;
   demo = true;
   applyFix(fixFrom(p.lat, p.lon, 10, Date.now(), true));
@@ -166,7 +153,7 @@ export const isDemoRide = () => demoTimer !== null;
  */
 export function startDemoWalk() {
   if (!demo || walkTimer !== null) return;
-  walkTimer = window.setInterval(() => {
+  walkTimer = setInterval(() => {
     const s = useAppStore.getState();
     if (!s.routePlan || !s.myFix) return;
     const route = routeLegs(s.routePlan, s.routeChoice).flatMap((l, i) => (i ? l.points.slice(1) : l.points));
@@ -178,7 +165,7 @@ export function startDemoWalk() {
 }
 
 export function stopDemoWalk() {
-  if (walkTimer !== null) window.clearInterval(walkTimer);
+  if (walkTimer !== null) clearInterval(walkTimer);
   walkTimer = null;
 }
 

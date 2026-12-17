@@ -17,6 +17,7 @@ import { useAppStore, type Language } from '../../state/useAppStore';
 import type { LineDef, LineId, StopId } from '../../types/transport';
 import { LineBadge, StatusChips } from './badges';
 import { focusStop } from './StopMarkers';
+import { viewportWidth } from '../../platform';
 
 const stopName = (id: StopId | string, lang: Language) => {
   const s = STOPS[id as StopId];
@@ -37,7 +38,7 @@ export function showLine(id: LineId) {
   s.highlightLine(id);
   s.clearSelection(); // a building or stop card would take map space from the line
   s.requestFit(lineViewPoints(id), { minDistance: 200, overview: true }); // may turn to fit a portrait screen
-  if (window.innerWidth < 768) s.setPanelOpen(false);
+  if (viewportWidth() < 768) s.setPanelOpen(false);
 }
 
 function LineRow({ line, now, buses, open, onToggle }: { line: LineDef; now: number; buses: number; open: boolean; onToggle: () => void }) {

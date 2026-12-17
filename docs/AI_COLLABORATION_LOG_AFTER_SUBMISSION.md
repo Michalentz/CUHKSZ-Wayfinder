@@ -239,3 +239,32 @@ How it was checked:
 - **The same in Chinese** on the laptop. The script could not find the language switch in the phone layout, so Chinese was checked only at laptop size.
 - **Screenshots of the map:** the Teaching Complex stop on the stretch past the bend, and the paved area at 11:00, 15:30 and 19:30. Enlarged, the carving reads the right way round, upright looking up the steps.
 - **Tests and builds:** 211 unit tests pass, including new ones for the paved area, the walking network and the re-planning rule. `npm run build` passes. The smoke script at laptop, iPad and phone sizes: no console errors.
+
+## Session 6: 2026-12-17
+
+### Prompt 22: the WeChat Mini Program
+Verbatim: [prompts/22-wechat-mini-program.md](prompts/22-wechat-mini-program.md). The AI asked no questions.
+
+### What the AI did
+- Copied the project (from its last commit) to a separate folder and worked only there.
+- Added `wechat/`: a native Mini Program without `<web-view>` that reuses the website's scene, UI components, data, simulation and trip planner. A small React renderer draws the UI through WXML; Tailwind is compiled to WXSS; three.js r162 runs on WeChat's WebGL 1 canvas; the scenery is a subpackage. Browser APIs are replaced in `wechat/src/platform.ts` (the table is in `wechat/README.md`).
+- Changed shared code only where WeChat needed it: platform functions for timers, portals, document listeners, focus and speech, and a `transpose` written out for WebGL 1. No transport data changed.
+- Added WeChat's privacy consent sheet and the location permission flow.
+
+### How it was checked
+- An end-to-end harness (`wechat/test/run.mjs`) runs the minified build with browser globals removed: phone, directions and navigation, iPad portrait in Chinese, iPad landscape. All checks pass. It caught and the AI fixed: lost focus in the directions field, a stale tap timing, data sent for unchanged fields.
+- 21 unit tests for the Mini Program code, the website's 211 tests, both type checks, the web build and the website smoke test pass.
+- Not checked by the AI: WeChat Developer Tools or a real phone.
+
+### In WeChat Developer Tools
+The owner opened the project in DevTools and reported three problems (verbatim prompts in the same file). The AI found the causes with the owner's screenshots and by reading DevTools' installed scripts:
+- "app.json not found": the owner imported the project's root folder. The AI added a `project.config.json` there that points to `wechat/miniprogram/`.
+- The scenery was missing: DevTools' "ignore unused files" left out the scenery data, which is loaded at run time. The AI turned that setting off and made the scenery page require its data.
+- The UI was hidden: in DevTools every canvas is a browser canvas in a window laid over the simulated page. The AI's first fix copied the frames onto a 2D canvas; the owner's next screenshot showed it failed, and DevTools' scripts showed that 2D canvases are drawn over the page too. The second fix, used in the simulator only, draws the scene off screen and sends about 12 frames a second to an `<image>` under the UI (`wechat/src/scene/frames.ts`). Phones keep the WebGL canvas.
+- The harness got a simulator scenario that works the way DevTools' scripts do (no canvas on the page, frames to an image). It checks that the image shows the map, that the UI is on top, and that a drag pans the map. All 60 checks pass. The second fix has not yet been confirmed in DevTools.
+
+### The folder is lost and rebuilt
+- The owner deleted the project in DevTools and imported the folder again. The delete removed the folder's files (they were not in the Recycle Bin), and DevTools filled the empty folder with its starter project.
+- At the owner's request the AI rebuilt the copy in the same folder. The folder is now a git worktree of the website repository on a new branch, `wechat-mini-program`, at the commit the copy was made from (57924a9). The AI replayed, in order, the file changes it had recorded in the session (the files it wrote, its edits and its scripted changes), with test runs left out. The first replay passed commands to Git Bash as arguments, and Windows' quoting dropped backslashes, so the AI reset the folder and replayed again with each command run from a file. Every build in the second replay gave the same package sizes as the first time.
+- The checks after the rebuild: the website's 211 tests, the 21 Mini Program unit tests, both type checks and the build (core.js 1661 KB, main package 1791 KB of 2048 KB) give the same results as before. The end-to-end harness passed 59 of 60 checks in each full run. The check that failed was a different one each time: the simulator's drag, the simulator's frame count, the iPad's frame count. All three are frame-rate thresholds, and the harness drew slowly while the computer was busy. Run alone, each scenario passed. The AI made the two simulator checks wait for the slow frames instead of using a fixed wait or minimum.
+- The owner chose the branch: when asked where to push, they picked a new branch in the website repository.

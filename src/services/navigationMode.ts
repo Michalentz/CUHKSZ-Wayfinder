@@ -3,6 +3,7 @@ import { startLocating, stopDemoWalk } from './deviceLocation';
 import { geography } from '../data/geography';
 import { walkGraph } from '../data/navigation';
 import { MY_LOCATION_ID, onCampus } from './myLocation';
+import { cancelSpeech, locationSupport, viewportWidth } from '../platform';
 
 /**
  * Turn-by-turn navigation (owner, Prompt 14, D34), like a phone's map app: "Start" follows the
@@ -16,8 +17,7 @@ export const navCamera = { bearing: null as number | null };
 
 let originalFrom: string | null | undefined;
 
-export const canLocate = () =>
-  typeof navigator !== 'undefined' && 'geolocation' in navigator && typeof window !== 'undefined' && window.isSecureContext;
+export const canLocate = () => locationSupport() === 'ok';
 
 export function startNavigation() {
   const s = useAppStore.getState();
@@ -53,11 +53,11 @@ export function fallBackToPreview() {
 export function stopNavigation() {
   const s = useAppStore.getState();
   stopDemoWalk();
-  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  cancelSpeech();
   s.setNav({ navActive: false, navStep: 0 });
   if (originalFrom !== undefined) s.setRouteEnd('from', originalFrom);
   originalFrom = undefined;
   navCamera.bearing = null;
   s.setFollowMe(false);
-  if (typeof window !== 'undefined' && window.innerWidth >= 768) s.setPanelOpen(true);
+  if (viewportWidth() >= 768) s.setPanelOpen(true);
 }

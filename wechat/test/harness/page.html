@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wayfinder Mini Program: page test harness</title>
+<!--
+  Draws the Mini Program page from its setData patches as WeChat's view layer would, with HTML
+  elements named like WeChat's components (page, view, input, slider) and the generated WXSS
+  (miniprogram/pages/index/index.wxss) as the stylesheet. The page's code runs in page-worker.js,
+  without a DOM. Taps, typing and canvas touches go back to it as WeChat events.
+-->
+<style>
+  /* WeChat's own defaults for its components, as far as the page relies on them */
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  page, view, slider { display: block; }
+  input { display: block; border: 0; outline: none; background: transparent; padding: 0; margin: 0; font: inherit; color: inherit; min-height: 1.4em; }
+  slider input { width: 100%; margin: 0; accent-color: #4f6bd8; }
+  canvas, img.wf-map { touch-action: none; user-select: none; }
+</style>
+<style id="wxss"></style>
+</head>
+<body>
+<page><view id="root"><canvas id="map" class="wf-map"></canvas><view class="wf-ovl" id="ovl"></view></view></page>
+<script>
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w') || 390), H = Number(q.get('h') || 844);
+  window.__state = { logs: [], frames: 0, data: { ui: { k: [] }, ov: [], root: '', heading: '0deg', error: '' }, answers: {}, title: '', clipboard: [], patches: 0, maxDepth: 0 };
+  const data = window.__state.data;
+  const root = document.getElementById('root');
+  const ovl = document.getElementById('ovl');
+  const byId = new Map();
+  let uiEls = [];
+
+  const query = {};
+  for (const [k, v] of q) if (!['w', 'h', 'sim'].includes(k)) query[k] = v;
+
+  function setPath(obj, path, value) {
+    const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.');
+    let o = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (o[parts[i]] === undefined) o[parts[i]] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+      o = o[parts[i]];
+    }
+    o[parts[parts.length - 1]] = value;
+  }
+  function getPath(obj, path) {
+    return path.replace(/\[(\d+)\]/g, '.$1').split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+  }
+
+  // ---- drawing nodes (wechat/src/ui/nodes.ts kinds; templates in miniprogram/pages/index/ui.wxml)
+  function make(n) {
+    if (n.n === 't') {
+      const t = document.createTextNode(n.v ?? '');
+      byId.set(n.i, t);
+      textIds.set(t, n.i);
+      return t;
+    }
+    let el;
+    if (n.n === 'in') el = document.createElement('input');
+    else if (n.n === 'sl') {
+      el = document.createElement('slider');
+      const r = document.createElement('input');
+      r.type = 'range';
+      el.appendChild(r);
+    } else el = document.createElement('view');
+    // a scroll-view: an inner view holds the children and their layout (see miniprogram/pages/index/ui.wxml)
+    if (n.n === 'sv') el.appendChild(document.createElement('view'));
+    el.dataset.i = n.i;
+    el.dataset.kind = n.n;
+    byId.set(n.i, el);
+    update(el, n);
+    const box = n.n === 'sv' ? el.firstChild : el;
+    if (n.n === 'v' || n.n === 'sv') for (const c of n.k || []) box.appendChild(make(c));
+    return el;
+  }
+  /** Sets the attributes of a drawn node: all of them, or only the field a patch changed (as WeChat does). */
+  function update(el, n, field) {
+    if (n.n === 't') { el.nodeValue = n.v ?? ''; return; }
+    if (field && n.n === 'in') {
+      if (field === 'v') { if (el.value !== String(n.v ?? '')) el.value = n.v ?? ''; return; }
+      if (field === 'f') { if (n.f && document.activeElement !== el) el.focus(); else if (!n.f && document.activeElement === el) el.blur(); return; }
+      if (field === 'p') { el.placeholder = n.p || ''; return; }
+      if (field === 'd') { el.disabled = !!n.d; return; }
+    }
+    el.className = n.n === 'cb' ? `${n.c || ''} wf-checkbox ${n.on ? 'wf-on' : ''}` : (n.c || '');
+    el.setAttribute('style', n.s || '');
+    if (n.n === 'sv') el.firstChild.className = n.ic || '';
+    if (n.n === 'v' || n.n === 'sv') {
+      if (n.h) el.dataset.hud = n.h; else delete el.dataset.hud;
+      if (n.al) el.setAttribute('aria-label', n.al); else el.removeAttribute('aria-label');
+    }
+    if (n.n === 'in') {
+      if (document.activeElement !== el && el.value !== String(n.v ?? '')) el.value = n.v ?? '';
+      el.placeholder = n.p || '';
+      el.disabled = !!n.d;
+      if (n.f && document.activeElement !== el) el.focus();
+      if (!n.f && document.activeElement === el) el.blur();
+    }
+    if (n.n === 'sl') {
+      const r = el.firstChild;
+      r.min = n.mn; r.max = n.mx; r.step = n.st; r.value = n.v;
+    }
+  }
+  function forget(el) {
+    const k = keyOf(el);
+    if (k !== undefined && byId.get(k) === el) byId.delete(k);
+    for (const c of el.childNodes || []) forget(c);
+  }
+  /**
+   * New children for a node, as WeChat's <block wx:for wx:key="i"> applies them: a child whose key
+   * (and kind) is still there is kept and updated in place, so a focused input keeps its focus;
+   * the rest are made new or removed.
+   */
+  const textIds = new WeakMap();
+  const keyOf = (c) => (c.nodeType === 3 ? textIds.get(c) : c.dataset && c.dataset.i !== undefined ? Number(c.dataset.i) : undefined);
+  const kindOf = (c) => (c.nodeType === 3 ? 't' : c.dataset.kind);
+  function setChildren(el, list) {
+    const old = new Map();
+    for (const c of el.childNodes) { const k = keyOf(c); if (k !== undefined) old.set(k, c); }
+    const next = (list || []).map((n) => reuseOrMake(old, n));
+    for (const c of [...el.childNodes]) if (!next.includes(c)) { forget(c); c.remove(); }
+    next.forEach((c, i) => { if (el.childNodes[i] !== c) el.insertBefore(c, el.childNodes[i] ?? null); });
+  }
+  function reuseOrMake(old, n) {
+    const c = old.get(n.i);
+    if (!c || kindOf(c) !== n.n) return make(n);
+    old.delete(n.i);
+    byId.set(n.i, c);
+    update(c, n);
+    if (n.n === 'v' || n.n === 'sv') setChildren(n.n === 'sv' ? c.firstChild : c, n.k);
+    return c;
+  }
+
+  // ---- the page root, the labels over the map, the UI
+  function drawRoot() {
+    root.className = data.root || '';
+    root.style.setProperty('--wf-heading', data.heading);
+  }
+  function drawUI() {
+    const old = new Map(uiEls.map((c) => [keyOf(c), c]));
+    const next = (data.ui.k || []).map((n) => reuseOrMake(old, n));
+    for (const c of uiEls) if (!next.includes(c)) { forget(c); c.remove(); }
+    // (the UI comes last in the root, after the canvas and the labels)
+    const kept = uiEls.filter((c) => next.includes(c));
+    let from = next.findIndex((c, i) => kept[i] !== c);
+    if (from >= 0) for (const c of next.slice(from)) root.appendChild(c);
+    uiEls = next;
+  }
+  function ovStyle(it) {
+    return `z-index:${it.z};transform:translate3d(${it.x}px,${it.y}px,0);${it.show ? '' : 'display:none;'}`;
+  }
+  function drawOvItem(i) {
+    const it = data.ov[i];
+    const el = ovl.children[i];
+    if (!it || !el) return;
+    el.setAttribute('style', ovStyle(it));
+    const inner = el.firstChild;
+    inner.className = `wf-ov-in ${it.ce ? 'wf-center' : ''}`;
+    inner.setAttribute('style', it.ws || '');
+  }
+  function drawOv() {
+    for (const c of [...ovl.children]) { forget(c); c.remove(); }
+    data.ov.forEach((it, i) => {
+      const el = document.createElement('view');
+      el.className = 'wf-ov';
+      const inner = document.createElement('view');
+      el.appendChild(inner);
+      ovl.appendChild(el);
+      drawOvItem(i);
+      setChildren(inner, it.k);
+    });
+  }
+
+  /** Template depth a patch reaches: one level per ".k[" in its path, plus the nodes it carries. */
+  function treeDepth(v) {
+    if (Array.isArray(v)) return v.reduce((m, n) => Math.max(m, treeDepth(n)), 0);
+    if (v && typeof v === 'object' && 'n' in v) return 1 + treeDepth(v.k || []);
+    return 0;
+  }
+
+  function apply(patch) {
+    window.__state.patches++;
+    for (const [key, value] of Object.entries(patch)) {
+      const isNodes = key === 'ui.k' || /\.k$|\.k\[\d+\]$/.test(key) || /^ov\[\d+\]$/.test(key);
+      if (isNodes) window.__state.maxDepth = Math.max(window.__state.maxDepth, (key.match(/k\[/g) || []).length + treeDepth(Array.isArray(value) || 'n' in (value || {}) ? value : (value && value.k) || []));
+      setPath(data, key, value);
+      let m;
+      if (key === 'root' || key === 'heading') drawRoot();
+      else if (key === 'error') { /* shown by the checks */ }
+      else if (key === 'privacy') drawPrivacy();
+      else if (key === 'cv') { /* the map element is chosen at start, from the sim parameter */ }
+      else if (key === 'frame') { if (canvas.tagName === 'IMG') canvas.src = value; window.__state.frameCount = (window.__state.frameCount || 0) + 1; }
+      else if (key === 'ui.k' || key === 'ui') drawUI();
+      else if (key === 'ov') drawOv();
+      else if ((m = /^ov\[(\d+)\]\.(x|y|z|show|ws|ce)$/.exec(key))) drawOvItem(Number(m[1]));
+      else if ((m = /^ov\[(\d+)\]\.k$/.exec(key))) setChildren(ovl.children[Number(m[1])].firstChild, value);
+      else if ((m = /^(.*\])\.(\w+)$/.exec(key))) {
+        const node = getPath(data, m[1]);
+        const el = node && byId.get(node.i);
+        if (!el) { console.warn('harness: no element for', key); trace(`! no element for ${key}`); continue; }
+        if (!el.isConnected) trace(`! ${key}: element ${node.i} (${node.c}) is not on the page`);
+        else if (m[2] === 'k' || m[2] === 'c') trace(`= ${key} → ${node.i} was "${el.className.slice(0, 40)}" now ${m[2] === 'c' ? `"${value}"` : `${value.length} kids, ${el.childNodes.length} drawn`}`);
+        if (m[2] === 'k') setChildren(node.n === 'sv' ? el.firstChild : el, node.k);
+        else update(el, node, m[2]);
+      } else console.warn('harness: unhandled data path', key);
+    }
+  }
+
+  // ---- WeChat's privacy consent sheet (index.wxml)
+  let privacyEl = null;
+  function drawPrivacy() {
+    if (privacyEl) { privacyEl.remove(); privacyEl = null; }
+    const p = data.privacy;
+    if (!p) return;
+    privacyEl = document.createElement('view');
+    privacyEl.className = 'wf-privacy-shade';
+    privacyEl.innerHTML = '<view class="wf-privacy"><view class="wf-privacy-title"></view><view class="wf-privacy-body"></view><view class="wf-privacy-link"></view>' +
+      '<view class="wf-privacy-buttons"><button class="wf-privacy-no"></button><button id="wf-privacy-agree" class="wf-privacy-yes"></button></view></view>';
+    privacyEl.querySelector('.wf-privacy-title').textContent = p.title;
+    privacyEl.querySelector('.wf-privacy-body').textContent = p.body;
+    privacyEl.querySelector('.wf-privacy-link').textContent = p.read;
+    privacyEl.querySelector('.wf-privacy-no').textContent = p.decline;
+    privacyEl.querySelector('.wf-privacy-yes').textContent = p.agree;
+    privacyEl.querySelector('.wf-privacy-link').addEventListener('click', () => ui('privacyRead', null));
+    privacyEl.querySelector('.wf-privacy-no').addEventListener('click', () => ui('privacyNo', null));
+    // (bindagreeprivacyauthorization: WeChat's event after a tap on the agree button)
+    privacyEl.querySelector('.wf-privacy-yes').addEventListener('click', () => ui('privacyYes', null));
+    root.appendChild(privacyEl);
+  }
+
+  // ---- the worker (the page's code)
+  const worker = new Worker('./page-worker.js');
+  window.__worker = worker;
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === 'log') { window.__state.logs.push(m); if (m.level !== 'log') console[m.level === 'error' ? 'error' : 'warn']('[worker]', m.text); }
+    else if (m.type === 'frames') window.__state.frames = m.frames;
+    else if (m.type === 'answer') window.__state.answers[m.id] = m.value;
+    else if (m.type === 'title') window.__state.title = m.title;
+    else if (m.type === 'clipboard') window.__state.clipboard.push(m.data);
+    else if (m.type === 'privacyAsked') window.__state.privacyAsked = (window.__state.privacyAsked || 0) + 1;
+    else if (m.type === 'data') { const ks = Object.keys(m.patch).filter((k) => k.startsWith('ui') && !/\.s$/.test(k)); if (ks.length) trace(`< ${ks.join(' ')}`); apply(m.patch); }
+    else if (m.type === 'query') {
+      // SelectorQuery: rect, size and dataset of the matching views
+      const res = m.reqs.map((r) => {
+        const els = r.all ? [...document.querySelectorAll(r.sel)] : [document.querySelector(r.sel)].filter(Boolean);
+        const out = els.map((el) => {
+          const b = el.getBoundingClientRect();
+          return { dataset: { ...el.dataset }, top: b.top, bottom: b.bottom, left: b.left, right: b.right, width: b.width, height: b.height };
+        });
+        return r.all ? out : (out[0] ?? null);
+      });
+      worker.postMessage({ type: 'queryResult', id: m.id, res });
+    }
+  };
+  // the map: a WebGL canvas (a phone), or with sim=1 an <image> of frames drawn off screen, as in
+  // WeChat DevTools (src/scene/frames.ts)
+  const sim = q.get('sim') === '1';
+  let canvas = document.getElementById('map');
+  let off = null;
+  if (sim) {
+    const img = document.createElement('img');
+    img.id = 'map';
+    img.className = 'wf-map';
+    img.draggable = false;
+    canvas.replaceWith(img);
+    canvas = img;
+  } else off = canvas.transferControlToOffscreen();
+  worker.postMessage({ type: 'start', canvas: off, width: W, height: H, query, language: q.get('lang') || 'en', sim }, off ? [off] : []);
+
+  // ---- events, as WeChat delivers them to the page
+  // (a short log of the events sent and the UI paths received, for the checks' failure reports)
+  window.__trace = [];
+  const trace = (x) => { window.__trace.push(x); if (window.__trace.length > 60) window.__trace.shift(); };
+  const ui = (handler, i, detail) => { trace(`> ${handler} ${i ?? ''}`); worker.postMessage({ type: 'ui', handler, i, detail }); };
+  const nodeOf = (t) => (t && t.closest ? t.closest('[data-i]') : null);
+  // capture-bind:touchstart on the root
+  root.addEventListener('pointerdown', (e) => {
+    const n = nodeOf(e.target);
+    ui('down', n ? Number(n.dataset.i) : null);
+  }, true);
+  // capture-bind:touchend / touchcancel on the root
+  root.addEventListener('pointerup', () => ui('up', null), true);
+  root.addEventListener('pointercancel', () => ui('up', null), true);
+  // catchtap on every view: the innermost one
+  root.addEventListener('click', (e) => {
+    const n = nodeOf(e.target);
+    if (!n || n.tagName === 'INPUT' || n.tagName === 'SLIDER') return;
+    ui('u', Number(n.dataset.i));
+  });
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.type === 'range') ui('us', Number(t.parentNode.dataset.i), { value: Number(t.value) });
+    else if (t.dataset.i) ui('ui', Number(t.dataset.i), { value: t.value });
+  });
+  root.addEventListener('focusin', (e) => { if (e.target.tagName === 'INPUT' && e.target.dataset.i) ui('uf', Number(e.target.dataset.i), { value: e.target.value }); });
+  root.addEventListener('focusout', (e) => { if (e.target.tagName === 'INPUT' && e.target.dataset.i) ui('ub', Number(e.target.dataset.i), { value: e.target.value }); });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.i) ui('uc', Number(e.target.dataset.i), { value: e.target.value }); });
+
+  // the map's touches: a canvas gives x, y from its corner; an <image> only clientX, clientY
+  const touches = new Map();
+  const send = (phase, e) => {
+    const t = sim ? { identifier: e.pointerId, clientX: e.clientX, clientY: e.clientY, pageX: e.pageX, pageY: e.pageY } : { identifier: e.pointerId, x: e.offsetX, y: e.offsetY };
+    if (phase === 'start' || phase === 'move') touches.set(e.pointerId, t); else touches.delete(e.pointerId);
+    worker.postMessage({ type: 'touch', phase, event: { touches: [...touches.values()], changedTouches: [t] } });
+  };
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); send('start', e); });
+  canvas.addEventListener('pointermove', (e) => { if (touches.has(e.pointerId)) send('move', e); });
+  canvas.addEventListener('pointerup', (e) => send('end', e));
+  canvas.addEventListener('pointercancel', (e) => send('cancel', e));
+
+  fetch('/miniprogram/pages/index/index.wxss').then((r) => r.text()).then((css) => { document.getElementById('wxss').textContent = css; });
+</script>
+</body>
+</html>

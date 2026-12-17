@@ -64,4 +64,8 @@ float windGust(vec2 xz) {
   float b = sin(along * 0.011 - uTime * ${(0.011 * GUST_SPEED).toFixed(3)} + across * 0.006) * 0.5 + 0.5;
   return uWindStrength * (0.35 + 0.65 * a * b);
 }
+// transpose() is GLSL ES 3.0 only; this one also works in WebGL 1 (the WeChat Mini Program draws with WebGL 1)
+mat3 wfTranspose(mat3 m) {
+  return mat3(m[0].x, m[1].x, m[2].x, m[0].y, m[1].y, m[2].y, m[0].z, m[1].z, m[2].z);
+}
 `;

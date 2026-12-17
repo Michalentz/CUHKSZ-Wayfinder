@@ -14,6 +14,7 @@ import { env } from '../Environment/environment';
 import { beamTexture } from '../Environment/textures';
 import { busTracker } from './busTracker';
 import { BUS_HEIGHT, BUS_LENGTH, busGeometry, busLightsGeometry } from './models';
+import { viewportWidth } from '../../platform';
 
 const MAX_BUSES = 64;
 /** badges hide beyond this camera distance (m), except the selected bus's, and when off-screen */
@@ -23,7 +24,7 @@ const BADGE_LIFT = BUS_HEIGHT + 2.4;
 export function focusBus(id: string) {
   const s = useAppStore.getState();
   s.selectBus(id);
-  if (window.innerWidth < 768) s.setPanelOpen(false);
+  if (viewportWidth() < 768) s.setPanelOpen(false);
 }
 
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();

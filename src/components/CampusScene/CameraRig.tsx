@@ -12,6 +12,7 @@ import { navCamera } from '../../services/navigationMode';
 import { useAppStore, type FlyToRequest } from '../../state/useAppStore';
 import { env } from '../Environment/environment';
 import { busTracker } from '../Transport/busTracker';
+import { hudInsets, publishHeading } from '../../platform';
 
 /** Default viewing direction: from the south-south-east, about 50° above the horizon. */
 const DEFAULT_DIR = new THREE.Vector3(0.22, 0.78, 0.59).normalize();
@@ -70,23 +71,8 @@ function applyProjection(cam: THREE.PerspectiveCamera, vp: Viewport, shift: numb
   cam.setViewOffset(fullW, vp.height, s > 0 ? 0 : 2 * Math.abs(s), 0, vp.width, vp.height);
 }
 
-/** Screen space covered by panels, read from elements tagged with data-hud. */
-function measureInsets(vp: Viewport): Insets {
-  const ins: Insets = { top: 0, right: 0, bottom: 8, left: 0 };
-  document.querySelectorAll<HTMLElement>('[data-hud]').forEach((el) => {
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const role = el.dataset.hud;
-    const wide = r.width > vp.width * 0.6;
-    if (role === 'top') ins.top = Math.max(ins.top, r.bottom);
-    else if (role === 'panel') {
-      if (wide) ins.bottom = Math.max(ins.bottom, vp.height - r.top); // phone bottom sheet
-      else ins.left = Math.max(ins.left, r.right);
-    } else if (role === 'bottom' && r.top > vp.height / 2) ins.bottom = Math.max(ins.bottom, vp.height - r.top);
-    else if (role === 'card' && wide) ins.bottom = Math.max(ins.bottom, vp.height - r.top);
-  });
-  return ins;
-}
+/** Screen space covered by panels (the platform layer measures them). */
+const measureInsets = (vp: Viewport): Insets => hudInsets(vp);
 
 /** Vertical centre (in NDC, up positive) of the screen area that panels and cards leave free. */
 function freeAreaNdcY(vp: Viewport) {
@@ -298,7 +284,7 @@ export function CameraRig() {
     // written as "not within 0.2°" so the first frame (lastHeading NaN) sets it too
     if (!(Math.abs(heading - lastHeading.current) <= 0.2)) {
       lastHeading.current = heading;
-      document.documentElement.style.setProperty('--wf-heading', `${heading.toFixed(1)}deg`);
+      publishHeading(heading);
     }
 
     // haze scales with the view, so distant terrain fades but the campus itself stays clear

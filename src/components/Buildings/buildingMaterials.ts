@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BuildingCategory } from '../../types/buildings';
 import { seededRandom } from '../../utils/geometry2d';
 import { roofTexture } from '../Environment/textures';
+import { canvasTexture as textureOf, createCanvas } from '../../platform';
 
 type WindowStyle = 'ribbon' | 'curtain' | 'pair' | 'punched';
 
@@ -46,11 +47,9 @@ function panes(style: WindowStyle, c: Rect): Rect[] {
 }
 
 function texture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, colour: boolean) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  const canvas = createCanvas(w, h);
   draw(canvas.getContext('2d')!);
-  const t = new THREE.CanvasTexture(canvas);
+  const t = textureOf(canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
@@ -62,9 +61,9 @@ const shade = (hex: string, k: number) => {
   return `rgb(${Math.min(255, c.r * 255 * k)},${Math.min(255, c.g * 255 * k)},${Math.min(255, c.b * 255 * k)})`;
 };
 
-const dayTextures = new Map<BuildingCategory, THREE.CanvasTexture>();
+const dayTextures = new Map<BuildingCategory, THREE.Texture>();
 /** Facade by day: plaster, floor bands, framed glass reflecting the sky, sills, a few blinds. */
-function facadeTexture(cat: BuildingCategory): THREE.CanvasTexture {
+function facadeTexture(cat: BuildingCategory): THREE.Texture {
   let t = dayTextures.get(cat);
   if (t) return t;
   const st = CATEGORY_STYLE[cat];
@@ -121,9 +120,9 @@ function facadeTexture(cat: BuildingCategory): THREE.CanvasTexture {
   return t;
 }
 
-const nightTextures = new Map<WindowStyle, THREE.CanvasTexture>();
+const nightTextures = new Map<WindowStyle, THREE.Texture>();
 /** Lit windows at night: about 55% of panes, warm and a few cool, at varied brightness. */
-function nightTexture(style: WindowStyle): THREE.CanvasTexture {
+function nightTexture(style: WindowStyle): THREE.Texture {
   let t = nightTextures.get(style);
   if (t) return t;
   const C = 32;

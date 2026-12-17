@@ -11,6 +11,7 @@ import { distanceToPolygonEdge, pointInPolygon } from '../../utils/geometry2d';
 import { env, envUniforms, windUniforms } from '../Environment/environment';
 import { fogOfWarUniforms } from '../Environment/fogOfWar';
 import { tileNoise } from '../Environment/textures';
+import { loadTexture } from '../../platform';
 
 /** metres between the vertices of the cloud layer */
 const RES = 30;
@@ -148,7 +149,7 @@ export function CloudSea() {
   }, []);
 
   const material = useMemo(() => {
-    const mask = new THREE.TextureLoader().load(cloudMaskUrl);
+    const mask = loadTexture(cloudMaskUrl);
     mask.flipY = false;
     mask.wrapS = mask.wrapT = THREE.ClampToEdgeWrapping;
     mask.colorSpace = THREE.NoColorSpace;

@@ -1,0 +1,36 @@
+<!--
+  The one page. Layers, bottom to top, as on the website:
+    the WebGL canvas with the 3D campus (touches go to the map controls and to taps on buildings);
+      in WeChat DevTools an image of the frames instead, as the simulator draws canvases above the page;
+    the labels and badges over the map (drei <Html> on the website), in "ov";
+    the website's UI (top bar, side panel, cards, navigation), drawn from the "ui" tree with the
+    templates in ui.wxml;
+    WeChat's privacy consent sheet, shown only when WeChat asks for it before the first use of the
+    location.
+  The root carries the breakpoint classes (bp-sm, bp-md…) and the compass heading (--wf-heading).
+-->
+<import src="ui.wxml"/>
+<view class="{{root}}" style="--wf-heading:{{heading}}" capture-bind:touchstart="down" capture-bind:touchend="up" capture-bind:touchcancel="up">
+  <!-- phones: WebGL, drawn inside the page; WeChat DevTools: frames drawn off screen (src/scene/frames.ts) -->
+  <canvas wx:if="{{cv==='webgl'}}" type="webgl" id="map" class="wf-map" disable-scroll="{{true}}" bindtouchstart="ts" bindtouchmove="tm" bindtouchend="te" bindtouchcancel="tc"></canvas>
+  <image wx:elif="{{cv==='img'}}" id="map" class="wf-map" src="{{frame}}" mode="scaleToFill" bindtouchstart="ts" bindtouchmove="tm" bindtouchend="te" bindtouchcancel="tc"></image>
+  <view class="wf-ovl">
+    <view wx:for="{{ov}}" wx:key="id" class="wf-ov" style="z-index:{{item.z}};transform:translate3d({{item.x}}px,{{item.y}}px,0);{{item.show?'':'display:none;'}}">
+      <view class="wf-ov-in {{item.ce?'wf-center':''}}" style="{{item.ws}}"><block wx:for="{{item.k}}" wx:for-item="c" wx:key="i"><template is="L1" data="{{n:c}}"/></block></view>
+    </view>
+  </view>
+  <block wx:for="{{ui.k}}" wx:key="i"><template is="L0" data="{{n:item}}"/></block>
+  <view wx:if="{{error}}" class="wf-error">{{error}}</view>
+  <!-- WeChat's privacy consent, before the first use of the location (src/privacy.ts) -->
+  <view wx:if="{{privacy}}" class="wf-privacy-shade">
+    <view class="wf-privacy">
+      <view class="wf-privacy-title">{{privacy.title}}</view>
+      <view class="wf-privacy-body">{{privacy.body}}</view>
+      <view class="wf-privacy-link" catchtap="privacyRead">{{privacy.read}}</view>
+      <view class="wf-privacy-buttons">
+        <button class="wf-privacy-no" catchtap="privacyNo">{{privacy.decline}}</button>
+        <button id="wf-privacy-agree" class="wf-privacy-yes" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="privacyYes">{{privacy.agree}}</button>
+      </view>
+    </view>
+  </view>
+</view>

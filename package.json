@@ -12,7 +12,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "geo": "python tools/build_geography.py",
-    "android": "npm run build && cap sync android"
+    "android": "npm run build && cap sync android",
+    "wechat": "node wechat/build.mjs",
+    "wechat:dev": "node wechat/build.mjs --dev",
+    "wechat:typecheck": "tsc -p wechat/tsconfig.json",
+    "wechat:test": "vitest run -c wechat/vitest.config.ts",
+    "wechat:e2e": "node wechat/test/run.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -30,6 +35,8 @@
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/oxide": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -37,8 +44,12 @@
     "@types/suncalc": "^1.9.2",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "lightningcss": "^1.33.0",
+    "miniprogram-api-typings": "^5.3.2",
     "playwright": "^1.65.2",
     "tailwindcss": "^4.3.5",
+    "three-webgl1": "npm:three@^0.162.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

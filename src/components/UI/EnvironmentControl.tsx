@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCampusNow } from '../../hooks/useCampusNow';
 import { useT } from '../../i18n/strings';
+import { listenDocument, portalTarget } from '../../platform';
 import { isDemoTime } from '../../services/appClock';
 import { campusClock, formatHM } from '../../services/campusTime';
 import { lightPhase, moonAt, sunAt, sunTimesOn, toDegrees, type LightPhase, type LightingPreview } from '../../services/solar';
@@ -120,11 +121,11 @@ export function EnvironmentControl() {
         button.current?.focus();
       }
     };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey);
+    const offDown = listenDocument('pointerdown', onDown, true);
+    const offKey = listenDocument('keydown', onKey);
     return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey);
+      offDown();
+      offKey();
     };
   }, [open]);
 
@@ -238,7 +239,7 @@ export function EnvironmentControl() {
 
             <p className="mt-3 border-t border-black/5 pt-2 text-[11px] leading-snug text-ink-soft">{t.lightingSource}</p>
           </div>,
-          document.body,
+          portalTarget(),
         )}
     </>
   );

@@ -5,8 +5,8 @@ import { appNow } from '../services/appClock';
 export function useCampusNow(periodMs = 15_000): number {
   const [now, setNow] = useState(() => appNow());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(appNow()), periodMs);
-    return () => window.clearInterval(id);
+    const id = setInterval(() => setNow(appNow()), periodMs);
+    return () => clearInterval(id);
   }, [periodMs]);
   return now;
 }

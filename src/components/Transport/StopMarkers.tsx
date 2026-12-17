@@ -8,6 +8,7 @@ import { stopViewPoints } from '../../services/cameraViews';
 import { STOP_MARKERS, type StopMarker } from '../../services/stopMarkers';
 import { useAppStore } from '../../state/useAppStore';
 import { shelterGeometry } from './models';
+import { viewportWidth } from '../../platform';
 
 const NAME_DISTANCE = 700;
 
@@ -15,7 +16,7 @@ export function focusStop(m: StopMarker) {
   const s = useAppStore.getState();
   s.selectStop(m.key);
   s.requestFit(stopViewPoints(m), { minDistance: 120 });
-  if (window.innerWidth < 768) s.setPanelOpen(false);
+  if (viewportWidth() < 768) s.setPanelOpen(false);
 }
 
 /** A shelter at each platform (modelled on the campus shelters), facing the road; one draw call. */

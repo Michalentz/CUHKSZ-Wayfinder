@@ -1,0 +1,25 @@
+{
+  "pages": ["pages/index/index"],
+  "subPackages": [
+    { "root": "scenery", "name": "scenery", "pages": ["index"] }
+  ],
+  "window": {
+    "navigationBarTitleText": "CUHK-SZ Wayfinder",
+    "navigationBarBackgroundColor": "#cfe6f5",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#cfe6f5",
+    "backgroundTextStyle": "dark",
+    "pageOrientation": "auto"
+  },
+  "resizable": true,
+  "permission": {
+    "scope.userLocation": {
+      "desc": "你的位置只在本机用于地图定位和路线，不保存不上传"
+    }
+  },
+  "requiredPrivateInfos": ["startLocationUpdate", "onLocationChange"],
+  "lazyCodeLoading": "requiredComponents",
+  "renderer": "webview",
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
